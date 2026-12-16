@@ -2,3 +2,6 @@
 April Pollock screen record_files/
 .DS_Store
 .claude/worktrees/
+blender/reference.glb
+blender/*.blend
+blender/*.blend1

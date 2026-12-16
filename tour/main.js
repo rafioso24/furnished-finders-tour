@@ -4,6 +4,10 @@ import * as THREE from './vendor/three.module.js';
 const H1 = 9, FL2 = 10, TALL = 18.5, EYE = 5.4, RAD = 0.8;
 
 const scene = new THREE.Scene();
+// ?shell=blender loads the Blender-built house.glb for walls, floors, ceilings and stairs, and takes collision from collision.json.
+const BLENDER = new URLSearchParams(location.search).get('shell') === 'blender';
+let SKIP_SHELL = false;   // while true (and BLENDER), box() and plane() add nothing
+const skipShell = fn => { const was = SKIP_SHELL; SKIP_SHELL = true; try { return fn(); } finally { SKIP_SHELL = was; } };
 scene.background = new THREE.Color('#bfe0f2');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -223,6 +227,7 @@ function roundedGeo(w, h, d, r) {
   RB.set(key, g); return g;
 }
 function box(x0, x1, y0, y1, z0, z1, m) {
+  if (BLENDER && SKIP_SHELL) return new THREE.Mesh();
   const w = Math.abs(x1 - x0), h = Math.abs(y1 - y0), d = Math.abs(z1 - z0), mn = Math.min(w, h, d), mx = Math.max(w, h, d);
   const geo = (mn >= .15 && mx >= .5 && mx <= 9 && m && !m.map && !m.transparent) ? roundedGeo(w, h, d, Math.min(.11, mn * .28)) : new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
   const mesh = new THREE.Mesh(geo, m);
@@ -234,6 +239,7 @@ function furn(cx, cz, w, d, h, m, o = {}) { // centered footprint, base y = o.y
   if (o.c !== false && !o.y) col(cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2, o.l ?? 1);
 }
 function plane(x0, x1, z0, z1, y, t, up, rep = 4, color = '#fff') {
+  if (BLENDER && SKIP_SHELL) return;
   const w = x1 - x0, d = z1 - z0; const g = new THREE.PlaneGeometry(w, d);
   const tt = t.clone(); tt.needsUpdate = true; tt.repeat.set(w / rep, d / rep);
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tt, color, ...(up ? {} : { emissive: '#ffffff', emissiveMap: tt, emissiveIntensity: .55 }) }));
@@ -241,9 +247,10 @@ function plane(x0, x1, z0, z1, y, t, up, rep = 4, color = '#fff') {
 }
 /* wall along axis 'x' (at z=c) or 'z' (at x=c). ops: {a,b,y0,y1,kind:'open'|'win'|'closed'} absolute coords */
 function wall(ax, c, from, to, y0, y1, lvl, ops = [], m = M.wall, t = 0.4) {
+  (window.__shell ??= { walls: [] }).walls.push({ ax, c, from, to, y0, y1, lvl, t, ops: ops.map(o => ({ a: o.a, b: o.b, y0: o.y0, y1: o.y1, kind: o.kind, low: o.low, high: o.high })) });   // recorded so Blender can rebuild the shell
   const seg = (a, b, ya, yb, solid) => {
     if (b - a < 0.01 || yb - ya < 0.01) return;
-    ax === 'x' ? box(a, b, ya, yb, c - t / 2, c + t / 2, m) : box(c - t / 2, c + t / 2, ya, yb, a, b, m);
+    skipShell(() => ax === 'x' ? box(a, b, ya, yb, c - t / 2, c + t / 2, m) : box(c - t / 2, c + t / 2, ya, yb, a, b, m));
     if (solid) ax === 'x' ? col(a, b, c - t / 2, c + t / 2, lvl) : col(c - t / 2, c + t / 2, a, b, lvl);
   };
   let cur = from;
@@ -256,7 +263,7 @@ function wall(ax, c, from, to, y0, y1, lvl, ops = [], m = M.wall, t = 0.4) {
       const gm = o.kind === 'win' ? M.glass : (o.m || M.door);
       const ts = 0.12, mid = (o.a + o.b) / 2, len = o.b - o.a;
       const g = new THREE.Mesh(ax === 'x' ? new THREE.BoxGeometry(len, o.y1 - o.y0, ts) : new THREE.BoxGeometry(ts, o.y1 - o.y0, len), gm);
-      g.position.set(ax === 'x' ? mid : c, (o.y0 + o.y1) / 2, ax === 'x' ? c : mid); scene.add(g);
+      g.position.set(ax === 'x' ? mid : c, (o.y0 + o.y1) / 2, ax === 'x' ? c : mid); if (!(BLENDER && o.kind === 'win')) scene.add(g);   // in blender mode the glass is in house.glb
       if (o.kind === 'win') { // mullions
         const n = o.mull ?? Math.max(1, Math.round(len / 2)); for (let i = 0; i <= n; i++) { const p = o.a + len * i / n;
           ax === 'x' ? box(p - .05, p + .05, o.y0, o.y1, c - .08, c + .08, M.white) : box(c - .08, c + .08, o.y0, o.y1, p - .05, p + .05, M.white); }
@@ -274,9 +281,11 @@ function beams(x0, x1, z0, z1, yTop, axis = 'x', every = 6.5) { // white beams u
 }
 function room(r) {
   const base = r.lvl === 2 ? FL2 : 0, top = r.ch ?? (r.lvl === 2 ? TALL : H1);
-  if (r.floorRects) for (const [a, b, c, d] of r.floorRects) plane(a, b, c, d, base + .01, T[r.floor], true, r.frep || 4);
-  else plane(r.x0, r.x1, r.z0, r.z1, base + .01, T[r.floor], true, r.frep || 4);
-  plane(r.x0, r.x1, r.z0, r.z1, top - .01, T[r.ceil], false, 4);
+  skipShell(() => {
+    if (r.floorRects) for (const [a, b, c, d] of r.floorRects) plane(a, b, c, d, base + .01, T[r.floor], true, r.frep || 4);
+    else plane(r.x0, r.x1, r.z0, r.z1, base + .01, T[r.floor], true, r.frep || 4);
+    plane(r.x0, r.x1, r.z0, r.z1, top - .01, T[r.ceil], false, 4);
+  });
   if (r.beams) beams(r.x0, r.x1, r.z0, r.z1, top, r.beams, r.every);
 }
 
@@ -611,8 +620,8 @@ const ROOMS = {
 Object.values(ROOMS).forEach(room);
 // Sunken entry: one 6-inch step down. Steps up toward the sectional (left, x=14) and toward the stairs (z=46).
 const SUNK = { x0: 15.2, x1: 20, z0: 36, z1: 50, d: .6 };   // about 7 inches; runs from the front door back to where the stairs start
-plane(SUNK.x0, SUNK.x1, SUNK.z0, SUNK.z1, -SUNK.d + .01, T.tileGray, true, 4);
-box(SUNK.x0 - .08, SUNK.x0, -SUNK.d, 0, SUNK.z0, SUNK.z1, mat('#d8d2c6')); box(SUNK.x0, 20, -SUNK.d, 0, SUNK.z0 - .08, SUNK.z0, mat('#d8d2c6'));
+skipShell(() => { plane(SUNK.x0, SUNK.x1, SUNK.z0, SUNK.z1, -SUNK.d + .01, T.tileGray, true, 4);
+box(SUNK.x0 - .08, SUNK.x0, -SUNK.d, 0, SUNK.z0, SUNK.z1, mat('#d8d2c6')); box(SUNK.x0, 20, -SUNK.d, 0, SUNK.z0 - .08, SUNK.z0, mat('#d8d2c6')); });
 box(19.8, 20.2, -SUNK.d, 0, SUNK.z0, 50.2, M.wall); box(SUNK.x0, 20, -SUNK.d, 0, 49.8, 50.2, M.wall);
 box(15.4, 19.8, -SUNK.d + .01, -SUNK.d + .035, 39.6, 48.4, mat('#e8e2d2'));
 { const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 8.8), cloth(new THREE.MeshLambertMaterial({ map: T.persian }), 1.3)); rug.rotation.x = -Math.PI / 2; rug.position.set(17.6, -SUNK.d + .04, 44); scene.add(rug); } // blue and white Persian rug
@@ -654,14 +663,15 @@ function slope(x, z0, z1, y0, y1, w, h, m) { const L = Math.hypot(z1 - z0, y1 - 
 function rail(x, z0, z1, y0, y1) { slope(x, z0, z1, y0 + 3, y1 + 3, .22, .18, M.wood); slope(x, z0, z1, y0 + 2.85, y1 + 2.85, .12, .08, mat('#a8703f')); slope(x, z0, z1, y0 + .3, y1 + .3, .1, .1, M.black); const n = Math.max(2, Math.round(Math.abs(z1 - z0) / .45));
   for (let i = 0; i <= n; i++) { const t = i / n, y = y0 + (y1 - y0) * t, z = z0 + (z1 - z0) * t; box(x - .04, x + .04, y + .1, y + 3, z - .04, z + .04, M.black); } }
 const RA = (7.5 + SUNK.d) / 10;
+skipShell(() => {
 for (let i = 0; i < 10; i++) box(AX0, AX1, -SUNK.d + (i + 1) * RA - .15, -SUNK.d + (i + 1) * RA, 36 + i, 37 + i, TREAD);
 for (let j = 0; j < 4; j++) box(BX0, BX1, 7.5 + (j + 1) * .625 - .15, 7.5 + (j + 1) * .625, 45 - j, 46 - j, TREAD);
 for (let i = 0; i < 10; i++) box(AX0, AX1, -SUNK.d + i * RA, -SUNK.d + (i + 1) * RA - .15, 36 + i, 36.08 + i, M.white);                       // flight 1 white risers
 for (let j = 0; j < 4; j++) box(BX0, BX1, 7.5 + j * .625, 7.5 + (j + 1) * .625 - .15, 45.92 - j, 46 - j, M.white); // flight 2 white risers
-box(BX0, 20, 7.1, 7.35, 46, 50, M.white); box(BX0, 20, 7.35, 7.5, 46, 50, TREAD);               // landing deck, above the entry
+box(BX0, 20, 7.1, 7.35, 46, 50, M.white); box(BX0, 20, 7.35, 7.5, 46, 50, TREAD); });   // landing deck, above the entry
 // Entry foyer side wall: on the left as you walk in, floor to ceiling, from the front wall back to where the landing ends, parallel to the sofa
 box(15.05, 15.3, -SUNK.d, TALL, 46, 49.8, M.wall); col(15.05, 15.3, 46, 49.8, 3);
-box(BX0, BX1, 9.2, 9.9, 35, 43, M.white); box(BX0, BX1, 9.9, 10, 35, 43, DECK);                 // bridge to the upstairs hall
+skipShell(() => { box(BX0, BX1, 9.2, 9.9, 35, 43, M.white); box(BX0, BX1, 9.9, 10, 35, 43, DECK); });                 // bridge to the upstairs hall
 for (const x of [AX0 + .05, AX1 - .05]) slope(x, 36, 46, -SUNK.d - .1, 7.4, .12, .9, M.white);          // flight 1 stringers
 for (const x of [BX0 + .05, BX1 - .05]) slope(x, 42, 46, 9.9, 7.4, .12, .9, M.white);          // flight 2 stringers
 rail(16.8, 38, 46, yA(38), yA(46)); rail(16.8, 42, 46, 10, 7.5);                                  // divider between the two flights
@@ -1290,7 +1300,8 @@ const SPOTS = [
   { id: 'outside', name: 'Outside & community', grp: 'Around', at: [14, 48, Math.PI, 1], photos: [17, 18, 30, 31, 28, 29, 32] },
 ];
 const REGIONS = [ // for the "where am I" label
-  ['living', 0, 16, 35, 50, 1], ['stairs', 16, 20, 35, 50, 0], ['dining', 0, 20, 28.5, 35, 1], ['kitchen', 0, 20, 21.7, 28.5, 1],
+  ['living', 0, 16, 35, 50, 1], ['stairs', 16, 20, 35, 50, 0], ['dining', 0, 20, 31.5, 35, 1], ['kitchen', 0, 20, 21.7, 31.5, 1],   // kitchen label runs to z 31.5 so the Kitchen spot (z 31) reads Kitchen
+ 
   ['bath1', 0, 9.4, 13.5, 21.7, 1], ['hall1', 9.4, 13, 13.5, 21.7, 1], ['closets', 13, 20, 13.5, 21.7, 1], ['bed1', 0, 20, 0, 13.5, 1],
   ['master', 8.2, 20, 0, 21.7, 2], ['closet', 0, 8.2, 0, 13, 2], ['mbath', 0, 8.2, 13, 21.7, 2], ['loft', 0, 14, 21.7, 35, 2], ['hall2', 14, 20, 21.7, 35, 2],
 ];
@@ -1423,6 +1434,17 @@ function mergeStatic() {
     for (const o of list) { o.parent.remove(o); o.geometry.dispose(); } }
 }
 mergeStatic();
+if (BLENDER) {   // Phase 0: the house shell and collision come from Blender
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('./vendor/addons/loaders/GLTFLoader.js'), import('./vendor/addons/libs/meshopt_decoder.module.js')]);
+  const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
+  const file = new URLSearchParams(location.search).get('file') || 'house.min.glb';   // meshopt + webp, 0.9 MB. Use ?file=house.glb for the uncompressed export.
+  window.__glbT0 = performance.now();
+  const [gltf, cj] = await Promise.all([gl.loadAsync(file), fetch('collision.json').then(r => r.json())]);
+  window.__glbMs = Math.round(performance.now() - window.__glbT0);
+  gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+  scene.add(gltf.scene);
+  COL.length = 0; COL.push(...cj.rects);
+}
 const hotTex = tex(128, 128, (g, w, h) => { const r = w / 2; const gr = g.createRadialGradient(r, r, r * .2, r, r, r); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.62, 'rgba(255,255,255,.9)'); gr.addColorStop(.7, 'rgba(255,255,255,.25)'); gr.addColorStop(.78, 'rgba(255,255,255,.95)'); gr.addColorStop(.92, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
 const HOTS = {};
 for (const k in NODES) { const [x, z, y] = NODES[k];
@@ -1549,5 +1571,5 @@ scene.traverse(o => { if (!o.isMesh || o.userData.node || o.userData.hot || o.ma
 Object.assign(me, { x: -26, z: 108, y: 24, yaw: 0, pitch: -.3 }); place(); updateWhere();
 fly = { t0: performance.now() + 1100, T: 5200 };   // opening flight: swoop in from the front at an angle, come down to the street, then glide inside
 requestAnimationFrame(frame);
-window.__tour = { me, teleport, SPOTS, COL, blocked, tryMove, NODES, EDGES, goTo, pickY, HOTS, MOOD, pivot: doorPivot, snap: () => { renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png"); }, door: () => ({ ang: doorAng, target: doorTarget, n: doorPivot.children.length }) };
+window.__tour = { T, ROOMS, SUNK, H1, FL2, TALL, scene, camera, renderer, THREE, me, teleport, SPOTS, COL, blocked, tryMove, NODES, EDGES, goTo, pickY, HOTS, MOOD, pivot: doorPivot, snap: () => { renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png"); }, door: () => ({ ang: doorAng, target: doorTarget, n: doorPivot.children.length }) };
 setTimeout(() => { const l = document.getElementById('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 600); }, 400);
