@@ -276,8 +276,12 @@ function wall(ax, c, from, to, y0, y1, lvl, ops = [], m = M.wall, t = 0.4) {
   seg(cur, to, y0, y1, true);
 }
 let BEAMM = null;   // rough stucco texture for the white beams (photos 2-4)
-function beams(x0, x1, z0, z1, yTop, axis = 'x', every = 6.5) { // white beams under ceiling
+function beams(x0, x1, z0, z1, yTop, axis = 'x', every = 6.5, yAt = null) { // white beams under ceiling
   if (!BEAMM) { const bt = tex(128, 128, (g, w, h) => { g.fillStyle = '#f1eee6'; g.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { g.fillStyle = shade('#f1eee6', (rnd() - .5) * 14) + '88'; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 2, 2 + rnd() * 2); } for (let i = 0; i < 6; i++) { g.strokeStyle = 'rgba(120,110,95,.1)'; g.beginPath(); const y = rnd() * h; g.moveTo(0, y); g.lineTo(w, y + (rnd() - .5) * 8); g.stroke(); } }); BEAMM = cloth(new THREE.MeshLambertMaterial({ map: bt })); }
+  if (yAt) {   // pitched ceiling: beams hang under the slope
+    if (axis === 'x') for (let z = z0 + every / 2; z < z1; z += every) box(x0, x1, yAt(z) - .8, yAt(z), z - .3, z + .3, BEAMM);
+    else for (let x = x0 + every / 2; x < x1; x += every) { const ya = yAt(z0), yb = yAt(z1), L = Math.hypot(z1 - z0, yb - ya), m = new THREE.Mesh(new THREE.BoxGeometry(.6, .8, L), BEAMM); m.position.set(x, (ya + yb) / 2 - .4, (z0 + z1) / 2); m.rotation.x = -Math.atan2(yb - ya, z1 - z0); scene.add(m); }
+    return; }
   if (axis === 'x') for (let z = z0 + every / 2; z < z1; z += every) box(x0, x1, yTop - .8, yTop, z - .3, z + .3, BEAMM);
   else for (let x = x0 + every / 2; x < x1; x += every) box(x - .3, x + .3, yTop - .8, yTop, z0, z1, BEAMM);
 }
@@ -288,7 +292,11 @@ function room(r) {
     else plane(r.x0, r.x1, r.z0, r.z1, base + .01, T[r.floor], true, r.frep || 4);
     plane(r.x0, r.x1, r.z0, r.z1, top - .01, T[r.ceil], false, 4);
   });
-  if (r.beams) beams(r.x0, r.x1, r.z0, r.z1, top, r.beams, r.every);
+  const sl = r.slope, yAt = sl ? (z => sl.ya + (sl.yb - sl.ya) * (z - sl.za) / (sl.zb - sl.za)) : null;
+  if (r.beams) beams(r.x0, r.x1, r.z0, r.z1, top, r.beams, r.every, yAt);
+  if (r.zb) { beams(0, 0, 0, 0, top, 'x', 999);   // two beams run kitchen to dining and stop at a white rectangular duct over the bar
+    for (const x of r.zb.xs) box(x - .3, x + .3, top - .8, top, r.zb.z0, r.zb.z1, BEAMM);
+    if (r.zb.duct) box(.2, 19.8, top - 1.05, top, r.zb.duct[0], r.zb.duct[1], mat('#f3f1ea')); }
 }
 
 /* ---------- Shell ---------- */
@@ -333,7 +341,7 @@ function oak(x, z, sc) { if (BLENDER) { OAKS.push([x, z, sc]); return; } const g
 for (const [x, z, sc] of [[-8, -52, .9], [10, -60, 1.0], [-27, -72, .95], [21, -46, .8], [0, -90, 1.05]]) oak(x, z, sc);
 // Back facade (photo 30): terracotta fascia at the roofline, black balcony railing in front of the master French doors, dark small window
 { const TC = soffit(plaster(mat('#9a5a3c'))), IR = mat('#17171a');
-  box(-.3, 20.3, TALL - .2, TALL + .5, -.5, .3, TC); box(-.3, 20.3, FL2 - .35, FL2 - .05, -.45, .3, mat('#e4d9c3'));
+  box(-.3, 20.3, TALL - .2, TALL + .5, -.5, -.2, TC); box(-.3, 20.3, FL2 - .35, FL2 - .05, -.45, -.2, mat('#e4d9c3'));
   box(2, 4.4, FL2 + 4, FL2 + 6, -.05, .12, IR); }
 // Backyard round 3: lawn light/dark mowing patches, reeds and cattails at the lake edge, AC condenser by the back wall, extra Spanish moss strands
 { for (let i = 0; i < 26; i++) { const px = -40 + rnd() * 80, pz = -20 - rnd() * 90; const pm = new THREE.Mesh(new THREE.CircleGeometry(4 + rnd() * 9, 18), new THREE.MeshLambertMaterial({ color: i % 2 ? '#7cb84a' : '#5a9a38', transparent: true, opacity: .55, depthWrite: false })); pm.rotation.x = -Math.PI / 2; pm.scale.y = .5 + rnd() * .6; pm.position.set(px, .012 + i * .0004, pz); scene.add(pm); }
@@ -390,7 +398,7 @@ for (let i = 0; i < 16; i++) { if (i > 10) continue; const sx = -30 + i * 3.4, b
 let SHG = null; const mkSHG = () => tex(128, 128, (g, w, h) => { g.fillStyle = '#5c4d42'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { g.fillStyle = 'rgba(20,14,10,.35)'; g.fillRect(0, y, w, 1.5); for (let x = (y / 8 % 2) * 8; x < w; x += 16) g.fillRect(x, y, 1, 8); } for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '255,235,210' : '20,14,10'},${.03 + rnd() * .06})`; g.fillRect(rnd() * w, rnd() * h, 3, 2); } });
 function roofShell(x0, x1, zF, zB, yb, rs = 1, detail = true) {
   if (!SHG) SHG = mkSHG();
-  const R = zF - zB, zA = zF - .17 * R, zP = zF - .5 * R, yA = yb + 2.3 * rs, yB = yb + 5.0 * rs, yP = yb + 7.4 * rs, zE = zB - .6, yE = yb + .4 * rs, zO = zF + .9;
+  const R = zF - zB, zA = detail ? 35.2 : zF - .17 * R, zP = detail ? 25 : zF - .5 * R, yA = yb + (detail ? 3.7 : 2.3) * rs, yB = yb + (detail ? 6.1 : 5.0) * rs, yP = yb + (detail ? 7.9 : 7.4) * rs, zE = zB - .6, yE = yb + .4 * rs, zO = zF + .9;
   const yBa = yB + (yP - yB) * (.7 / (zA + .7 - zP)), W = x1 - x0;
   const shm = new THREE.MeshLambertMaterial({ map: SHG, side: THREE.DoubleSide }); const strip = (p0, p1) => { const len = Math.hypot(p0[0] - p1[0], p0[1] - p1[1]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x0, p0[1], p0[0], x1, p0[1], p0[0], x1, p1[1], p1[0], x0, p1[1], p1[0]], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, W / 8, 0, W / 8, len / 4, 0, len / 4], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); const m = new THREE.Mesh(g, shm); m.castShadow = true; scene.add(m); };
   strip([zO, yb], [zA, yA]); strip([zA + .7, yB], [zP, yP]); strip([zP, yP], [zE, yE]);
@@ -474,7 +482,9 @@ for (const gx of [13.1, 19.45]) { const IR = mat('#141416');
   box(gx - .05, gx + .05, .3, .5, 62.3, 65.8, IR); box(gx - .05, gx + .05, 4.9, 5.1, 62.3, 65.8, IR); box(gx - .05, gx + .05, 2.6, 2.7, 62.3, 65.8, IR);
   for (let k = 0; k <= 12; k++) { const t = k / 12, zz = 62.35 + t * 3.4, yy = 5.0 + Math.sin(t * Math.PI) * .9; box(gx - .05, gx + .05, yy, yy + .1, zz - .15, zz + .15, IR); if (k % 4 === 2) box(gx - .05, gx + .05, yy - .5, yy, zz - .05, zz + .05, IR); }   // arched scroll top
   box(gx - .06, gx + .06, 3.5, 4.2, 63.6, 64.4, IR); box(gx - .05, gx + .05, 2.6, 5.9, 63.95, 64.05, IR); box(gx - .05, gx + .05, 4.15, 4.25, 63.2, 64.8, IR); }   // center bar ties the medallion to the rails
-box(0, 16, 9.6, 10.1, 49.6, 51.7, FAS); box(0, 20, 17.2, 17.8, 49.6, 51.7, FAS); roofShell(0, 20, 50.5, -.5, TALL); box(15.2, 16.2, 0, TALL, 49.7, 50.9, STUC);   // brown fascia bands, parapet, white pier
+box(0, 16, 9.6, 10.1, 50.0, 51.7, FAS); box(0, 20, 17.2, 17.8, 50.0, 51.7, FAS);   // fascia starts at the outer wall face so no orange shows inside
+// tall landing window on the front wall (photos 4, 6): roller shade half down
+box(15.7, 19.6, 12.6, 16.3, 49.72, 49.78, mat('#efebe0')); box(15.6, 19.7, 16.2, 16.5, 49.62, 49.8, mat('#f4f1ea')); box(15.7, 19.6, 12.45, 12.6, 49.66, 49.8, mat('#d9d4c6')); roofShell(0, 20, 50.5, -.5, TALL); box(15.2, 16.2, 0, TALL, 49.7, 50.9, STUC);   // brown fascia bands, parapet, white pier
 // Street-side details from photo 17: limestone rocks at the base of the bougainvillea, a green utility box, a black house-number plaque on the gate pier
 { const RK = mat('#a9a392'), RK2 = mat('#8f8a7a');
   [[3.2, 66.9, .9], [4.4, 67.2, .7], [5.7, 66.9, 1.0], [7.0, 67.3, .6], [8.3, 66.95, .8], [9.5, 67.25, .65], [10.7, 66.9, .75]].forEach(([x, z, s], i) => { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s * .6, 0), i % 2 ? RK : RK2); r.position.set(x, s * .3, z); r.scale.y = .65; r.rotation.set(i, i * 2, 0); scene.add(r); });
@@ -649,15 +659,15 @@ glazing(.8, 15.2, 10, 16.8, 4, 49.98);      // upper: 4 glass panels
 box(.8, 15.2, 7.4, 10, 49.8, 50.2, M.wall); box(.8, 15.2, 16.8, TALL, 49.8, 50.2, M.wall);
 /* ---------- Rooms (floor + ceiling) ---------- */
 const ROOMS = {
-  living:  { x0: 0, x1: 16, z0: 35, z1: 50, lvl: 1, ch: TALL, floor: 'tileGray', ceil: 'cedar', beams: 'x', frep: 4, floorRects: [[0, 15.2, 35, 50], [15.2, 16, 35, 36]] },
-  stairs:  { x0: 16, x1: 20, z0: 35, z1: 50, lvl: 1, ch: TALL, floor: 'tileGray', ceil: 'cedar', floorRects: [[16, 20, 35, 36]] },
-  dining:  { x0: 0, x1: 20, z0: 28.5, z1: 35, lvl: 1, floor: 'tileGray', ceil: 'cedar', beams: 'x', every: 3.4 },
-  kitchen: { x0: 0, x1: 20, z0: 21.7, z1: 28.5, lvl: 1, floor: 'tileGray', ceil: 'cedar', beams: 'x', every: 3.4 },
+  living:  { x0: 0, x1: 16, z0: 35, z1: 50, lvl: 1, ch: TALL, slope: { za: 50, ya: TALL, zb: 35, yb: TALL + 3.4 }, floor: 'tileGray', ceil: 'cedar', beams: 'x', frep: 4, floorRects: [[0, 15.2, 35, 50], [15.2, 16, 35, 36]] },
+  stairs:  { x0: 16, x1: 20, z0: 35, z1: 50, lvl: 1, ch: TALL, slope: { za: 50, ya: TALL, zb: 35, yb: TALL + 3.4 }, floor: 'tileGray', ceil: 'cedar', floorRects: [[16, 20, 35, 36]] },
+  dining:  { x0: 0, x1: 20, z0: 28.5, z1: 35, lvl: 1, floor: 'tileGray', ceil: 'cedar', zb: { xs: [6, 14], z0: 29.3, z1: 35 } },
+  kitchen: { x0: 0, x1: 20, z0: 21.7, z1: 28.5, lvl: 1, floor: 'tileGray', ceil: 'cedar', zb: { xs: [6, 14], z0: 21.7, z1: 27.9, duct: [27.9, 29.3] } },
   hall1:   { x0: 9.4, x1: 13, z0: 13.5, z1: 21.7, lvl: 1, floor: 'tileGray', ceil: 'whitePlank' },
   closets: { x0: 13, x1: 20, z0: 13.5, z1: 21.7, lvl: 1, floor: 'tileGray', ceil: 'whitePlank' },
   bath1:   { x0: 0, x1: 9.4, z0: 13.5, z1: 21.7, lvl: 1, floor: 'tileBeige', ceil: 'whitePlank' },
   bed1:    { x0: 0, x1: 20, z0: 0, z1: 13.5, lvl: 1, floor: 'tileGray', ceil: 'whitePlank', beams: 'x' },
-  master:  { x0: 8.2, x1: 20, z0: 0, z1: 21.7, lvl: 2, floor: 'woodDark', ceil: 'whitePlank', beams: 'z', frep: 5 },
+  master:  { x0: 8.2, x1: 20, z0: 0, z1: 21.7, lvl: 2, slope: { za: 0, ya: TALL, zb: 21.7, yb: TALL + 4.5 }, floor: 'woodDark', ceil: 'whitePlank', beams: 'x', every: 5.4, frep: 5 },
   closet:  { x0: 0, x1: 8.2, z0: 0, z1: 13, lvl: 2, floor: 'woodDark', ceil: 'whitePlank', frep: 5 },
   mbath:   { x0: 0, x1: 8.2, z0: 13, z1: 21.7, lvl: 2, floor: 'tileBlack', ceil: 'whitePlank', frep: 2 },
   loft:    { x0: 0, x1: 14, z0: 21.7, z1: 35, lvl: 2, floor: 'woodDark', ceil: 'whitePlank', frep: 5 },
@@ -689,7 +699,7 @@ wall('z', 9.4, 13.5, 21.7, 0, H1, 1, [{ a: 14.3, b: 16.9, y0: 0, y1: 6.8, kind: 
 wall('z', 13, 13.5, 23.3, 0, H1, 1);                                                               // hall | closets; this wall comes forward into the kitchen
 wall('x', 21.7, 0, 9.4, 0, H1, 1);                                                                // bath | kitchen
 wall('x', 21.7, 13, 20, 0, H1, 1);                                                                 // closet face (doors on the kitchen side)
-wall('x', 35, 16, 20, 0, FL2, 1);                                                                 // under upstairs hall
+wall('x', 32.1, 16, 20, 0, FL2, 1);                                                                 // under upstairs hall
 // loft front wall above the kitchen, with a 4-panel black storefront (beige curtain behind) facing the living room
 box(0, 14, H1, FL2 + 3, 34.8, 35.2, M.wall); box(0, 14, 17.6, TALL, 34.8, 35.2, M.wall); box(0, 1, FL2 + 3, 17.6, 34.8, 35.2, M.wall); box(13, 14, FL2 + 3, 17.6, 34.8, 35.2, M.wall);
 col(0, 14, 34.8, 35.2, 2);
@@ -703,33 +713,34 @@ box(14, 16, H1, FL2, 34.8, 35.2, M.wall);
 // stairs: flight 1 (lane A) climbs from the kitchen end toward the front door to a landing above the entry.
 // Flight 2 (lane B) turns inward and back toward the hall, then a short bridge along the living room joins the upstairs hall.
 const AX0 = 16.9, AX1 = 20, BX0 = 14, BX1 = 16.7, TREAD = mat('#a8703f'), DECK = mat('#a8703f');
-const yA = z => -SUNK.d + (z - 36) * (7.5 + SUNK.d) / 10, yB = z => 7.5 + (46 - z) * .625;
+const SZ = 36.67, TD = (46 - SZ) / 10;   // stairs start 8 in past the sunken edge
+const yA = z => -SUNK.d + (z - SZ) * (7.5 + SUNK.d) / 10 / TD, yB = z => 7.5 + (46 - z) * .625;
 function slope(x, z0, z1, y0, y1, w, h, m) { const L = Math.hypot(z1 - z0, y1 - y0) || .01, b = new THREE.Mesh(new THREE.BoxGeometry(w, h, L), m);
   b.position.set(x, (y0 + y1) / 2, (z0 + z1) / 2); b.rotation.x = -Math.atan2(y1 - y0, z1 - z0); scene.add(b); }
 function rail(x, z0, z1, y0, y1) { slope(x, z0, z1, y0 + 3, y1 + 3, .22, .18, M.wood); slope(x, z0, z1, y0 + 2.85, y1 + 2.85, .12, .08, mat('#a8703f')); slope(x, z0, z1, y0 + .3, y1 + .3, .1, .1, M.black); const n = Math.max(2, Math.round(Math.abs(z1 - z0) / .45));
   for (let i = 0; i <= n; i++) { const t = i / n, y = y0 + (y1 - y0) * t, z = z0 + (z1 - z0) * t; box(x - .04, x + .04, y + .1, y + 3, z - .04, z + .04, M.black); } }
 const RA = (7.5 + SUNK.d) / 10;
 skipShell(() => {
-for (let i = 0; i < 10; i++) box(AX0, AX1, -SUNK.d + (i + 1) * RA - .15, -SUNK.d + (i + 1) * RA, 36 + i, 37 + i, TREAD);
+for (let i = 0; i < 10; i++) box(AX0, AX1, -SUNK.d + (i + 1) * RA - .15, -SUNK.d + (i + 1) * RA, SZ + i * TD, SZ + (i + 1) * TD, TREAD);
 for (let j = 0; j < 4; j++) box(BX0, BX1, 7.5 + (j + 1) * .625 - .15, 7.5 + (j + 1) * .625, 45 - j, 46 - j, TREAD);
-for (let i = 0; i < 10; i++) box(AX0, AX1, -SUNK.d + i * RA, -SUNK.d + (i + 1) * RA - .15, 36 + i, 36.08 + i, M.white);                       // flight 1 white risers
+for (let i = 0; i < 10; i++) box(AX0, AX1, -SUNK.d + i * RA, -SUNK.d + (i + 1) * RA - .15, SZ + i * TD, SZ + i * TD + .08, M.white);                       // flight 1 white risers
 for (let j = 0; j < 4; j++) box(BX0, BX1, 7.5 + j * .625, 7.5 + (j + 1) * .625 - .15, 45.92 - j, 46 - j, M.white); // flight 2 white risers
 box(BX0, 20, 7.1, 7.35, 46, 50, M.white); box(BX0, 20, 7.35, 7.5, 46, 50, TREAD); });   // landing deck, above the entry
 // Entry foyer side wall: on the left as you walk in, floor to ceiling, from the front wall back to where the landing ends, parallel to the sofa
 box(15.05, 15.3, -SUNK.d, TALL, 46, 49.8, M.wall); col(15.05, 15.3, 46, 49.8, 3);
 skipShell(() => { box(BX0, BX1, 9.2, 9.9, 35, 43, M.white); box(BX0, BX1, 9.9, 10, 35, 43, DECK); });                 // bridge to the upstairs hall
-for (const x of [AX0 + .05, AX1 - .05]) slope(x, 36, 46, -SUNK.d - .1, 7.4, .12, .9, M.white);          // flight 1 stringers
+for (const x of [AX0 + .05, AX1 - .05]) slope(x, SZ, 46, -SUNK.d - .1, 7.4, .12, .9, M.white);          // flight 1 stringers
 for (const x of [BX0 + .05, BX1 - .05]) slope(x, 42, 46, 9.9, 7.4, .12, .9, M.white);          // flight 2 stringers
 rail(16.8, 38, 46, yA(38), yA(46)); rail(16.8, 42, 46, 10, 7.5);                                  // divider between the two flights
 rail(14, 42, 46, 10, 7.5); rail(14, 46, 50, 7.5, 7.5); rail(14, 35, 42, 10, 10);                  // open side toward the living room
 { const NS = mat('#8f5a2e');   // tread nosing lips, newel posts, wall sconce + landing light
-  for (let i = 0; i < 10; i++) box(AX0, AX1, -SUNK.d + (i + 1) * RA - .17, -SUNK.d + (i + 1) * RA, 36 + i - .1, 36 + i, NS);
+  for (let i = 0; i < 10; i++) box(AX0, AX1, -SUNK.d + (i + 1) * RA - .17, -SUNK.d + (i + 1) * RA, SZ + i * TD - .1, SZ + i * TD, NS);
   for (let j = 0; j < 4; j++) box(BX0, BX1, 7.5 + (j + 1) * .625 - .17, 7.5 + (j + 1) * .625, 46 - j, 46.1 - j, NS);
   for (const [x, z, y] of [[16.8, 38, yA(38)], [16.8, 46, yA(46)], [14, 42, 10], [14, 46, 7.5], [14, 50, 7.5], [16.8, 42, 10], [16.8, 35, 10], [14, 35, 10]]) { box(x - .13, x + .13, y, y + 3.4, z - .13, z + .13, M.wood); box(x - .17, x + .17, y + 3.4, y + 3.5, z - .17, z + .17, mat('#8f5a2e')); }
   box(14.2, 14.32, FL2 + 5.9, FL2 + 6.55, 32.8, 33.3, M.black); box(14.32, 14.5, FL2 + 5.95, FL2 + 6.4, 32.8, 33.3, M.black); box(14.32, 14.46, FL2 + 4.7, FL2 + 6.0, 33.0, 33.18, mat('#f1efe4', { emissive: '#ffe2a0', emissiveIntensity: .7, transparent: true, opacity: .92 }));   // black backplate with a hanging frosted glass bar (photo 11)
   const pl = new THREE.PointLight('#ffe9c0', .5, 14); pl.position.set(15, FL2 + 5.7, 33); scene.add(pl); }
 rail(16.8, 35, 42, 10, 10);
-slope(19.78, 36, 46, -SUNK.d + .3, 7.8, .05, .55, mat('#f4f1ea')); slope(14.9, 42, 46, 10.2, 7.7, .05, .5, mat('#f4f1ea'));   // white skirt boards along the stair walls                                                                       // bridge edge over flight 1
+slope(19.78, SZ, 46, -SUNK.d + .3, 7.8, .05, .55, mat('#f4f1ea')); slope(14.9, 42, 46, 10.2, 7.7, .05, .5, mat('#f4f1ea'));   // white skirt boards along the stair walls                                                                       // bridge edge over flight 1
 slope(18.4, 35.2, 35.2, 13, 13, 3.1, .18, M.wood); for (let x = 16.9; x <= 20; x += .45) box(x - .04, x + .04, FL2 + .1, FL2 + 3, 35.16, 35.24, M.black); // hall-end rail
 // upstairs
 wall('z', 8.2, 0, 21.7, FL2, TALL, 2, [{ a: 4, b: 6.7, y0: FL2, y1: FL2 + 6.8, kind: 'open' }, { a: 15.5, b: 18.2, y0: FL2, y1: FL2 + 6.8, kind: 'open' }]); // master | closet,bath
@@ -779,16 +790,17 @@ const doorPivot = new THREE.Group(); doorPivot.position.set(16.7, 0, 50); scene.
 for (const m of scene.children.slice(0).filter(m => m.isMesh && m.material !== M.white && m.position.x > 16.72 && m.position.x < 19.69 && m.position.z > 49.5 && m.position.z < 50.6 && m.position.y < 6.9 && m.position.y > .2 && !(m.geometry.parameters && m.geometry.parameters.width > 4))) doorPivot.attach(m);
 const DOORCOL = { x0: 16.7, x1: 19.7, z0: 49.8, z1: 50.2, y0: -1, y1: 99 }; COL.push(DOORCOL);
 let doorAng = 0, doorTarget = 0, fly = null;
+{ const CW = mat('#4a2e20'); box(7.88, 8.12, 8.15, 9.45, 49.7, 49.78, CW); box(7.66, 8.34, 8.95, 9.17, 49.7, 49.78, CW); box(7.4, 8.6, 9.58, 9.66, 49.72, 49.78, mat('#c9a14a')); }   // wooden cross and small plaque on the beam over the back windows (photos 5, 6)
 // Living room details (from the reference photos): blinds on both window tiers, baseboards, 8-panel door, ceiling fan
 for (let y = 14.4; y < 16.7; y += .4) box(.9, 15.1, y, y + .1, 49.82, 49.9, mat('#efece4'));   // upper blinds, partly drawn
 box(.9, 15.1, 6.3, 7.4, 49.82, 49.88, mat('#f2efe6')); box(.9, 15.1, 6.2, 6.3, 49.82, 49.9, mat('#d9d4c6'));   // lower roller shade, pulled down a little
 box(.2, .3, 0, .5, 35, 50, M.white); box(.2, 16.9, 0, .5, 49.7, 49.8, M.white);
 const fans = [];
-{ const g = new THREE.Group(); g.position.set(8, TALL - 3.6, 42); box(7.96, 8.04, TALL - 3.6, TALL, 41.96, 42.04, M.steel);
+{ const fi0 = scene.children.length; const g = new THREE.Group(); g.position.set(8, TALL - 3.6, 42); box(7.96, 8.04, TALL - 3.6, TALL, 41.96, 42.04, M.steel);
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .4, 16), M.steel); g.add(hub);
-  for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, .05, .5), mat('#2a2a2e')); const a = i * Math.PI * 2 / 3; b.position.set(Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5); b.rotation.y = -a; g.add(b); }
-  { const dr = new THREE.Mesh(new THREE.CylinderGeometry(.95, .95, .3, 24), new THREE.MeshLambertMaterial({ color: '#f4f1ea', emissive: '#fff2cf', emissiveIntensity: .35 })); dr.position.y = -.35; g.add(dr); const cp = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .1, 18), M.steel); cp.position.y = -.1; g.add(cp); }   // light drum under the hub (photo 1)
-  scene.add(g); fans.push(g); }
+  for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.3, .05, .36), mat('#2b211c')); const a = i * Math.PI * 2 / 7; b.position.set(Math.cos(a) * 1.55, 0, Math.sin(a) * 1.55); b.rotation.set(.06, -a, 0); g.add(b); }   // 7 dark blades on a brushed nickel hub (photos 5, 10)
+  { const dr = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .3, 24), new THREE.MeshLambertMaterial({ color: '#f4f1ea', emissive: '#fff2cf', emissiveIntensity: .35 })); dr.position.y = -.35; g.add(dr); const cp = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .1, 18), M.steel); cp.position.y = -.1; g.add(cp); }   // light drum under the hub (photo 1)
+  scene.add(g); fans.push(g); for (let k = fi0; k < scene.children.length; k++) scene.children[k].position.y += 3.4 * 8 / 15; }   // rides up with the pitched ceiling
 // Living room
 // TV stand / bookshelf (from the listing photo): stained wood base with a drawer bank at each end and shaker doors in the middle,
 // open bookshelves on both sides of a center TV opening, TV + soundbar.
@@ -1264,11 +1276,13 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
     const BK = mat('#1b1b1e'); box(19.7, 19.8, Y, Y + 5.2, 2.7, 3.7, BK); box(19.3, 19.8, Y, Y + 5.2, 2.7, 2.78, BK); box(19.3, 19.8, Y, Y + 5.2, 3.62, 3.7, BK); for (let k = 0; k < 6; k++) box(19.3, 19.8, Y + .1 + k * .98, Y + .16 + k * .98, 2.7, 3.7, mat('#2c2c32'));
     const BC = ['#8a3a2a', '#3e6a8a', '#c8b48a', '#4a7a4a', '#d8d2c0', '#a8663a', '#2e3f6a']; for (let k = 0; k < 5; k++) { let z = 2.82; for (let n = 0; n < 6; n++) { const w = .09 + ((n * 7 + k * 3) % 4) * .025, h = .55 + ((n + k) % 3) * .12; box(19.42, 19.72, Y + .16 + k * .98, Y + .16 + k * .98 + h, z, z + w, mat(BC[(n + k * 2) % 7])); z += w + .01; if (z > 3.45) break; } }
     col(19.2, 19.9, 2.6, 3.8, 2); }
+  const fi0 = scene.children.length;   // the fan rides up with the pitched ceiling
   // modern ceiling fan
   { const g = new THREE.Group(); g.position.set(14.2, TALL - 1.0, 10.7); const hub = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .3, 20), mat('#222226')); g.add(hub);
     for (let i = 0; i < 3; i++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(2.6, .04, .5), mat('#303034')); bl.position.set(1.55, 0, 0); const pv = new THREE.Group(); pv.rotation.y = i * Math.PI * 2 / 3; pv.add(bl); g.add(pv); }
     const dm = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .22, 20), new THREE.MeshBasicMaterial({ color: '#f6f2e4' })); dm.position.set(14.2, TALL - 1.25, 10.7); scene.add(dm);
     box(14.17, 14.23, TALL - .9, TALL, 10.67, 10.73, mat('#222')); box(13.7, 14.7, TALL - .06, TALL, 10.2, 11.2, mat('#e9e6df')); const bw = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#f4f0e0', emissive: '#f0e4c0', emissiveIntensity: .5 })); bw.position.set(14.2, TALL - 1.2, 10.7); scene.add(bw); box(14.19, 14.21, TALL - 1.4, TALL - 1.2, 10.5, 10.9, mat('#222')); for (let i = 0; i < 3; i++) { const ir = new THREE.Mesh(new THREE.BoxGeometry(.5, .05, .16), mat('#17171a')); const pv = new THREE.Group(); pv.rotation.y = i * Math.PI * 2 / 3; ir.position.set(.55, .0, 0); pv.add(ir); g.add(pv); } scene.add(g); fans.push(g); }
+  for (let k = fi0; k < scene.children.length; k++) scene.children[k].position.y += 4.5 * 10.7 / 21.7;
 }
 function xformFrom(i0, M) { // move every mesh added since index i0 by the matrix M (used to re-place a built-up fixture)
   for (const m of scene.children.slice(i0)) { if (!m.isMesh) continue; m.geometry = m.geometry.clone(); m.updateMatrix(); m.matrix.premultiply(M); m.matrix.decompose(m.position, m.quaternion, m.scale); } }
@@ -1376,7 +1390,7 @@ function surfaces(x, z) { // every floor height the player could stand on at (x,
   const sunk = x >= SUNK.x0 && z >= SUNK.z0;
   if (x > .4 && x < 19.6 && z > .4 && z < 49.8 && !(x > AX0 && z > 37.5 && z < 46)) out.push(sunk ? -SUNK.d : 0);
   for (const r of UP) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) { out.push(FL2); break; }
-  if (x >= AX0 && x <= AX1 && z >= 36 && z <= 46) out.push(yA(z));
+  if (x >= AX0 && x <= AX1 && z >= SZ && z <= 46) out.push(yA(z));
   if (x >= BX0 && x <= AX1 && z > 46 && z <= 49.8) out.push(7.5);
   if (x >= BX0 && x <= BX1 && z >= 42 && z <= 46) out.push(yB(z));
   if (x >= BX0 && x <= BX1 && z >= 35 && z < 42) out.push(FL2);

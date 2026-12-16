@@ -173,6 +173,28 @@ def box(x0, x1, y0, y1, z0, z1, m, name="box"):
     return o
 
 
+def prism_zy(x0, x1, pts, m, name="prism"):
+    """Extrude a polygon given as (z, y) points along x from x0 to x1 (tour coordinates, feet)."""
+    import bmesh
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    lo = [bm.verts.new((x0, -z, y)) for z, y in pts]
+    hi = [bm.verts.new((x1, -z, y)) for z, y in pts]
+    n = len(pts)
+    bm.faces.new(lo)
+    bm.faces.new(list(reversed(hi)))
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new([lo[i], lo[j], hi[j], hi[i]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    o.data.materials.append(m)
+    return o
+
+
 def base_strips(ax, c, t, a, b, y0, side):
     """Baseboard along a wall run [a, b]. side: +1, -1 or 0 for both faces."""
     for s in ([1, -1] if side == 0 else [side]):
@@ -264,7 +286,20 @@ def build_rooms():
         for x0, x1, z0, z1 in rects:
             box(x0, x1, fy - 0.5, fy, z0, z1, FLOOR(r["floor"]), "floor_" + k)
         cy = r["ch"] if r["ch"] else (H1 if r["lvl"] == 1 else TALL)
-        box(r["x0"], r["x1"], cy, cy + 0.2, r["z0"], r["z1"], CEIL(r["ceil"]), "ceil_" + k)
+        sl = r.get("slope")
+        if sl:   # pitched ceiling: underside y runs linearly from (z0, y0) to (z1, y1); gable fill goes in above the walls
+            za, ya, zb, yb = sl["za"], sl["ya"], sl["zb"], sl["yb"]
+            yz = lambda z: ya + (yb - ya) * (z - za) / (zb - za)
+            zs = [r["z0"], r["z1"]]
+            prism_zy(r["x0"], r["x1"], [(zs[0], yz(zs[0])), (zs[1], yz(zs[1])), (zs[1], yz(zs[1]) + 0.2), (zs[0], yz(zs[0]) + 0.2)], CEIL(r["ceil"]), "ceil_" + k)
+            lo, hi = sorted(zs, key=yz)
+            for xa, xb in ((r["x0"] - 0.2, r["x0"] + 0.2), (r["x1"] - 0.2, r["x1"] + 0.2)):
+                prism_zy(xa, xb, [(zs[0], cy), (zs[1], cy), (zs[1], yz(zs[1])), (zs[0], yz(zs[0]))], WALL(), "gable_" + k)
+            top_end = hi
+            if yz(top_end) > cy + 0.01:   # the end wall on the high side rises to meet the ceiling
+                prism_zy(r["x0"] - 0.2, r["x1"] + 0.2, [(top_end - 0.2, cy), (top_end + 0.2, cy), (top_end + 0.2, yz(top_end)), (top_end - 0.2, yz(top_end))], WALL(), "gable_end_" + k)
+        else:
+            box(r["x0"], r["x1"], cy, cy + 0.2, r["z0"], r["z1"], CEIL(r["ceil"]), "ceil_" + k)
 
 
 def build_entry_and_stairs():
@@ -275,17 +310,21 @@ def build_entry_and_stairs():
     box(SUNK["x0"], SUNK["x1"], -d, 0, SUNK["z0"] - 0.08, SUNK["z0"], edge, "sunk_edge")
     ax0, ax1, bx0, bx1 = 16.9, 20.0, 14.0, 16.7
     ra = (7.5 + d) / 10
+    sz, td = 36.67, (46 - 36.67) / 10   # stairs start 8 in past the sunken edge; treads are 11.2 in deep
     for i in range(10):
         top = -d + (i + 1) * ra
-        box(ax0, ax1, top - 0.15, top, 36 + i, 37 + i, STAIR(), "tread")
-        box(ax0, ax1, -d + i * ra, top - 0.15, 36 + i, 36.08 + i, RISER(), "riser")
+        box(ax0, ax1, top - 0.15, top, sz + i * td, sz + (i + 1) * td, STAIR(), "tread")
+        box(ax0, ax1, -d + i * ra, top - 0.15, sz + i * td, sz + i * td + 0.08, RISER(), "riser")
+        box(ax0, ax1, top - 0.15 - ra, top - 0.15, sz + i * td + 0.08, sz + (i + 1) * td, RISER(), "stair_under")   # white solid under each tread
     for j in range(4):
         top = 7.5 + (j + 1) * 0.625
         box(bx0, bx1, top - 0.15, top, 45 - j, 46 - j, STAIR(), "tread")
         box(bx0, bx1, 7.5 + j * 0.625, top - 0.15, 45.92 - j, 46 - j, RISER(), "riser")
+        box(bx0, bx1, top - 0.15 - 0.625, top - 0.15, 45 - j, 45.92 - j, RISER(), "stair_under")
     box(bx0, 20, 7.1, 7.35, 46, 50, RISER(), "landing")
     box(bx0, 20, 7.35, 7.5, 46, 50, STAIR(), "landing")
-    box(bx0, bx1, 9.2, 10, 35, 43, STAIR(), "bridge")
+    box(bx0, bx1, 9.2, 9.85, 35, 43, RISER(), "bridge")
+    box(bx0, bx1, 9.85, 10, 35, 43, STAIR(), "bridge")
 
 
 # ---------------------------------------------------------------- finishing
