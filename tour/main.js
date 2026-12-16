@@ -7,7 +7,7 @@ const H1 = 9, FL2 = 10, TALL = 18.5, EYE = 5.4, RAD = 0.8;
 const scene = new THREE.Scene();
 // ?shell=blender loads the Blender-built house.glb for walls, floors, ceilings and stairs, and takes collision from collision.json.
 const BLENDER = new URLSearchParams(location.search).get('shell') === 'blender';
-let SKIP_SHELL = false;   // while true (and BLENDER), box() and plane() add nothing
+let SKIP_SHELL = false; const BAKE = new URLSearchParams(location.search).get('bake') === '1'; let BAKE_GAIN = 1;   // while true (and BLENDER), box() and plane() add nothing
 const skipShell = fn => { const was = SKIP_SHELL; SKIP_SHELL = true; try { return fn(); } finally { SKIP_SHELL = was; } };
 scene.background = new THREE.Color('#bfe0f2');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1495,6 +1495,14 @@ if (BLENDER) {   // Phase 0: the house shell and collision come from Blender
   window.__glbMs = Math.round(performance.now() - window.__glbT0);
   gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
   scene.add(gltf.scene);
+  if (BAKE) {   // Phase 3: lightmaps baked in Blender (blender/bake.py), one per mood, on the second UV set
+    const meta = await (await fetch('lightmaps/meta.json')).json(), tl = new THREE.TextureLoader(), lm = {};
+    for (const k of ['day', 'golden']) { const t = await tl.loadAsync('lightmaps/' + k + '.png'); t.flipY = false; t.channel = 1; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; lm[k] = t; }
+    const mats = new Set(); gltf.scene.traverse(o => { if (o.isMesh && !(o.material.transparent)) mats.add(o.material); });
+    window.__bakeUpdate = k => { const m = k > .5 ? 'golden' : 'day'; for (const x of mats) { if (x.lightMap !== lm[m]) { x.lightMap = lm[m]; x.needsUpdate = true; } x.lightMapIntensity = meta[m] * BAKE_GAIN; } };
+    window.__bake = { meta, lm, mats, setGain: g => { BAKE_GAIN = g; window.__bakeUpdate(MOOD.k); } };
+    window.__bakeUpdate(MOOD.k);
+  }
   COL.length = 0; COL.push(...cj.rects);
   // Phase 2: CC0 models from Poly Haven replace code-built props. Model units are meters, the tour uses feet.
   const put = async (name, x, y, z, ft, ry = 0) => {
@@ -1585,6 +1593,7 @@ function applyMood(k) { const R = MOOD.refs, L = (a, b) => a + (b - a) * k;
   for (const c of R.clouds) c.material.color.copy(mix(...MC.cl, k)); R.drawSky(k);
   lamp.intensity = L(28, 14);
   for (const o of MOOD.lamps) { o.l.intensity = L(0, 11); o.m.material.emissive.copy(o.e0).lerp(_c.set('#ffb25e'), k); o.m.material.emissiveIntensity = L(o.i0, 1.5); }
+  if (BAKE) { AMB.intensity *= .3; HEMI.intensity *= .3; window.__bakeUpdate && window.__bakeUpdate(k); }
   document.body.classList.toggle('golden', k > .5); }
 MOOD.target = localStorage.getItem('tourMood') !== 'day' ? 1 : 0; MOOD.k = MOOD.target; applyMood(MOOD.k);
 { const b = document.createElement('button'); b.id = 'mood'; b.className = 'float pill'; b.setAttribute('aria-label', 'Toggle daytime or golden hour');
