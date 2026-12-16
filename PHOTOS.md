@@ -15,7 +15,7 @@ Files are in `photos/` as 01.jpg to 32.jpg, in listing order.
 | 14, 15, 16 | Downstairs bath | yes |
 | 17 | Front entry and driveway | yes |
 | 18 | Back patio | yes |
-| 19 to 23, 25 to 27 | Pool, tennis, game room (community). Carry an "SEFMLS" watermark | no |
+| 19 to 23, 25 to 27 | Pool, tennis, game room (community). Carry an "SEFMLS" watermark. The owner has the rights | yes, in the Pool & Clubhouse spots (photos button only, not used as textures) |
 | 24 | Lake at sunset. Carries the "SEFMLS" watermark | no |
 | 28, 29, 32 | Lake views and dock (community) | yes |
 | 30 | Back of the building from the lawn | yes |

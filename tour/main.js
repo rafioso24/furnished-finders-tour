@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 
 /* ---------- Units: 1 world unit = 1 foot. x: left(0)→right(20). z: back(0)→front(50). y: up. ---------- */
 const H1 = 9, FL2 = 10, TALL = 18.5, EYE = 5.4, RAD = 0.8;
@@ -10,7 +11,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
-const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1500);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.25, 6000);
 camera.rotation.order = 'YXZ';
 
 const AMB = new THREE.AmbientLight('#ffffff', .9), HEMI = new THREE.HemisphereLight('#f4f8ff', '#c9b79c', .95); scene.add(AMB, HEMI);
@@ -451,7 +452,7 @@ box(0, 16, 9.6, 10.1, 49.6, 51.7, FAS); box(0, 20, 17.2, 17.8, 49.6, 51.7, FAS);
   const SKYD = ['#1b66c9', '#3f8fe0', '#b9dcf5', '#e3f1fa', '#7fb35a', '#6aa83e'].map(x => new THREE.Color(x)), SKYG = ['#3b3f9a', '#c2539a', '#ff8f5e', '#ffd08c', '#a9a45a', '#7d8a46'].map(x => new THREE.Color(x));
   const drawSky = k => { const gr2 = g.createLinearGradient(0, 0, 0, 256), cl = SKYD.map((d, i) => '#' + d.clone().lerp(SKYG[i], k).getHexString()); [0, .3, .48, .5, .52, 1].forEach((o, i) => gr2.addColorStop(o, cl[i])); g.fillStyle = gr2; g.fillRect(0, 0, 4, 256); st.needsUpdate = true; };
   const st = new THREE.CanvasTexture(c); st.colorSpace = THREE.SRGBColorSpace; drawSky(0); MOOD.refs.drawSky = drawSky; MOOD.refs.clouds = [];
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.MeshBasicMaterial({ map: st, side: THREE.BackSide, depthWrite: false })); dome.renderOrder = -10; scene.add(dome);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(3600, 32, 16), new THREE.MeshBasicMaterial({ map: st, side: THREE.BackSide, depthWrite: false })); dome.renderOrder = -10; scene.add(dome); MOOD.refs.dome = dome;
   const cc = document.createElement('canvas'); cc.width = cc.height = 128; const cg = cc.getContext('2d'); const rg = cg.createRadialGradient(64, 64, 4, 64, 64, 62); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.6, 'rgba(255,255,255,.7)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = rg; cg.fillRect(0, 0, 128, 128);
   const ct = new THREE.CanvasTexture(cc);
   for (const [x, y, z, sc] of [[-140, 170, 520, 190], [70, 230, 600, 230], [220, 150, 470, 170], [-300, 260, 640, 260], [10, 140, 380, 130], [330, 240, 560, 220], [-60, 300, 330, 200]]) for (const [dx, dy, k] of [[0, 0, 1], [.5, .05, .7], [-.55, .02, .75]]) {
@@ -1302,7 +1303,8 @@ const me = { x: 11, z: 47.5, yaw: 1.0, pitch: 0, lvl: 1, y: 0 };
 const UP = Object.values(ROOMS).filter(r => r.lvl === 2);
 function surfaces(x, z) { // every floor height the player could stand on at (x,z)
   const out = [];
-  if (z >= 50.5 && z < 104 && x > -30 && x < 50) out.push(0);                       // outdoors: front yard, sidewalk, street
+  if (z >= 50.5 && z < 104 && x > -30 && x < 50) out.push(0);
+  if (COMM.walk(x, z)) out.push(0);                                              // Pool & Clubhouse compound                       // outdoors: front yard, sidewalk, street
   const sunk = x >= SUNK.x0 && z >= SUNK.z0;
   if (x > .4 && x < 19.6 && z > .4 && z < 49.8 && !(x > AX0 && z > 37.5 && z < 46)) out.push(sunk ? -SUNK.d : 0);
   for (const r of UP) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) { out.push(FL2); break; }
@@ -1342,7 +1344,7 @@ addEventListener('keyup', e => keys.delete(e.code));
 let drag = null;
 const cv = renderer.domElement;
 let downAt = null, moved = 0;
-cv.addEventListener('pointerdown', e => { if (fly) { fly = null; Object.assign(me, { x: 10, z: 88, y: 0, pitch: .06 }); refreshHots(true); } if (glide && glide.intro) { glide = null; refreshHots(true); } drag = { x: e.clientX, y: e.clientY }; downAt = { x: e.clientX, y: e.clientY }; moved = 0; cv.setPointerCapture(e.pointerId); hideHelp(); });
+cv.addEventListener('pointerdown', e => { if (flight) finishFlight(); if (fly) { fly = null; Object.assign(me, { x: 10, z: 88, y: 0, pitch: .06 }); refreshHots(true); } if (glide && glide.intro) { glide = null; refreshHots(true); } drag = { x: e.clientX, y: e.clientY }; downAt = { x: e.clientX, y: e.clientY }; moved = 0; cv.setPointerCapture(e.pointerId); hideHelp(); });
 cv.addEventListener('pointermove', e => { if (!drag) { if (typeof pickHot === 'function') { const h = pickHot(e); cv.style.cursor = h ? 'pointer' : 'grab'; } return; } moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y); me.yaw -= (e.clientX - drag.x) * .005; me.pitch = Math.max(-1.2, Math.min(1.2, me.pitch - (e.clientY - drag.y) * .005)); drag = { x: e.clientX, y: e.clientY }; });
 cv.addEventListener('pointerup', e => { if (drag && moved < 6) { const h = pickHot(e); if (h) goTo(h); } drag = null; }); cv.addEventListener('pointercancel', () => drag = null);
 document.querySelectorAll('#pad button').forEach(b => {
@@ -1364,6 +1366,52 @@ const NODES = {
 };
 const EDGES = [['st', 'wk'], ['wk', 'dr'], ['dr', 'en'], ['en', 'e2'], ['e2', 'sk'], ['sk', 'sn'], ['sn', 'dn'], ['sn', 'sb'], ['sb', 's1'], ['s1', 's2'], ['s2', 'ld'], ['ld', 'f1'], ['f1', 'f2'], ['f2', 'br'], ['br', 'h2'],
   ['dn', 'lv'], ['dn', 'kt'], ['kt', 'h1'], ['h1', 'bd'], ['h1', 'ba'], ['bd', 'b2'], ['b2', 'b3'], ['b3', 'yd'], ['yd', 'by'], ['h2', 'ms'], ['ms', 'md'], ['md', 'mb'], ['dv', 'wk'], ['dv', 'st2'], ['yv', 'pr'], ['yv', 'yf'], ['lw', 'lvg'], ['lvg', 'lvf'], ['m3', 'mq'], ['mq', 'mk'], ['mk', 'mc'], ['mb', 'mb2'], ['by', 'by2'], ['by2', 'by3'], ['by2', 'by4'], ['st', 'st2'], ['st2', 'wk'], ['wk', 'pr'], ['pr', 'dr'], ['pr', 'yf'], ['kd', 'lw'], ['dn', 'dd'], ['dn', 'kd'], ['kd', 'kf'], ['bd', 'b6'], ['b3', 'nk'], ['h2', 'h3'], ['h2', 'lf'], ['ms', 'ml'], ['ml', 'm3']];
+// ===== Pool & Clubhouse (built in Blender: blender/build_community.py -> community.glb + community.json) =====
+// The clubhouse is 0.25 miles from the house, across the lake. Guests fly there from the Rooms menu.
+const COMM = await (async () => {
+  const data = await (await fetch('community.json')).json();
+  const gltf = await new GLTFLoader().loadAsync('community.glb');
+  const TRANS = { water: .72, glass: .35, net: .5 };
+  gltf.scene.traverse(o => { if (!o.isMesh) return; const m = o.material, n = m.name;
+    const L = new THREE.MeshLambertMaterial({ color: m.color.clone(), map: m.map || null, emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0), emissiveIntensity: m.emissiveIntensity ?? 1 });
+    if (m.map) m.map.anisotropy = 4;
+    if (TRANS[n]) { L.transparent = true; L.opacity = TRANS[n]; L.depthWrite = false; o.renderOrder = 2; }
+    L.side = (n === 'thatch' || TRANS[n]) ? THREE.DoubleSide : THREE.FrontSide;
+    o.material = L; o.castShadow = false; o.receiveShadow = false; });
+  scene.add(gltf.scene);
+  for (const [x0, x1, z0, z1] of data.cols) COL.push({ x0, x1, z0, z1, y0: -1, y1: 99 });
+  for (const [x, z, h, lean] of data.palms) palm(x, z, h, lean);
+  const [bx0, bx1, bz0, bz1] = data.bounds;
+  data.walk = (x, z) => x > bx0 && x < bx1 && z > bz0 && z < bz1;
+  return data;
+})();
+Object.assign(NODES, Object.fromEntries(Object.entries(COMM.nodes).map(([k, [x, z]]) => [k, [x, z, 0]])));
+EDGES.push(...COMM.edges);
+for (const s of COMM.spots) SPOTS.push({ id: s.id, name: s.id === 'cpool' ? 'Pool & Clubhouse ✈' : s.name, grp: 'Community center', at: [s.at[0], s.at[1], s.at[2], 1], photos: s.photos });
+for (const r of COMM.regions) REGIONS.unshift([...r, 0]);
+Object.assign(LABEL, { cpool: 'Pool', ctennis: 'Tennis courts', cbil: 'Billiards room', cgame: 'Game room' });
+Object.assign(SPOT_OF, { cpool: 'cpool', ctennis: 'ctennis', cbil: 'cbil', cgame: 'cgame' });
+// Flight over the lake: from the back yard to the pool deck
+let flight = null;
+function startFlight(spot) {
+  const pts = COMM.flight.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+  flight = { curve: new THREE.CatmullRomCurve3(pts, false, 'centripetal'), t0: performance.now(), T: 17000, spot };
+  glide = null; fly = null; menu.classList.remove('open'); gal.classList.remove('open');
+  for (const k in HOTS) HOTS[k].vis.visible = false;
+  document.getElementById('where').textContent = 'Flying over the lake';
+}
+function finishFlight() { const s = flight.spot; flight = null; teleport(s); cur = s.id; refreshHots(true); }
+function stepFlight() {
+  const u = Math.min(1, (performance.now() - flight.t0) / flight.T), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
+  const p = flight.curve.getPointAt(e), q = flight.curve.getPointAt(Math.min(1, e + .012));
+  me.x = p.x; me.z = p.z; me.y = p.y - EYE;
+  let yaw = Math.atan2(-(q.x - p.x), -(q.z - p.z)); const hd = Math.hypot(q.x - p.x, q.z - p.z) || 1;
+  let pitch = Math.max(-.5, Math.min(.2, Math.atan2(q.y - p.y, hd) - .1));
+  const k = Math.max(0, (u - .8) / .2), kk = k * k * (3 - 2 * k), tgt = flight.spot.at[2];
+  yaw += (((tgt - yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI) * kk; pitch *= 1 - kk;
+  me.yaw = yaw; me.pitch = pitch;
+  if (u >= 1) finishFlight();
+}
 const ADJ = {}; for (const k in NODES) ADJ[k] = [];
 for (const [a, b] of EDGES) { ADJ[a].push(b); ADJ[b].push(a); }
 // Round 8 polish: toilet lid and paper holder, hall transition strip and floor vent, dock posts and boat, patio umbrella, master door threshold and pendant lantern
@@ -1469,7 +1517,7 @@ let grp = '';
 for (const s of SPOTS) {
   if (s.grp !== grp) { grp = s.grp; const h = document.createElement('div'); h.className = 'grp'; h.textContent = grp; menu.append(h); }
   const b = document.createElement('button'); b.innerHTML = `<img src="${s.photos.length ? P(s.photos[0]) : P(8)}" alt=""><span>${s.name}</span>`;
-  b.onclick = () => { teleport(s); cur = s.id; menu.classList.remove('open'); };
+  b.onclick = () => { if (s.id[0] === 'c' && SPOT_OF[s.id] === s.id && !COMM.walk(me.x, me.z)) { startFlight(s); return; } teleport(s); cur = s.id; menu.classList.remove('open'); };
   menu.append(b);
 }
 document.getElementById('mbtn').onclick = () => menu.classList.toggle('open');
@@ -1513,6 +1561,7 @@ function frame(t) {
   let s = (k('KeyD') || padk.has('r') ? 1 : 0) - (k('KeyA') || padk.has('l') ? 1 : 0);
   me.yaw += ((k('ArrowLeft') ? 1 : 0) - (k('ArrowRight') ? 1 : 0)) * 1.8 * dt;
   if ((f || s) && fly) { fly = null; Object.assign(me, { x: 10, z: 88, y: 0, pitch: .06 }); refreshHots(true); }
+  if ((f || s) && flight) finishFlight();
   if ((f || s) && glide) { glide = null; refreshHots(true); }
   if (fly) { const u = Math.max(0, Math.min(1, (performance.now() - fly.t0) / fly.T)), e = 1 - Math.pow(1 - u, 2.4), ex = e * e * (3 - 2 * e) * .35 + e * .65;
     me.x = -26 + (10 + 26) * ex; me.z = 108 + (88 - 108) * ex; me.y = 24 * Math.pow(1 - e, 1.6);
@@ -1520,7 +1569,7 @@ function frame(t) {
     me.yaw = Math.atan2(-ddx, -ddz); me.pitch = -Math.atan2(camY - ty * (1 - e) - 4 * e, dist) * (1 - e) + .06 * e;
     for (const k in HOTS) HOTS[k].vis.visible = false;
     if (u >= 1) { fly = null; Object.assign(me, { x: 10, z: 88, y: 0 }); refreshHots(true); goTo('lv'); if (glide) glide.intro = true; } }
-  if (glide) stepGlide(dt);
+  if (flight) stepFlight(); else if (glide) stepGlide(dt);
   { const dd = Math.hypot(me.x - 18.2, me.z - 50.2); if (dd < 3.2 && !glide) doorTarget = 1.5; else if (dd > 9 && !glide) doorTarget = 0;
     doorAng += (doorTarget - doorAng) * Math.min(1, dt * 4); doorPivot.rotation.y = doorAng; DOORCOL.x1 = doorAng > .7 ? DOORCOL.x0 : 19.7; }
   if (f || s) {
@@ -1530,7 +1579,8 @@ function frame(t) {
   }
   for (const f of fans) f.rotation.y += dt * 2.2;
   if (MOOD.k !== MOOD.target) { MOOD.k += Math.sign(MOOD.target - MOOD.k) * Math.min(Math.abs(MOOD.target - MOOD.k), dt * .9); applyMood(MOOD.k); }
-  place(); if ((tick++ % 10) === 0) { updateWhere(); refreshHots(); }
+  MOOD.refs.dome.position.set(camera.position.x, 0, camera.position.z);
+  place(); if ((tick++ % 10) === 0 && !flight) { updateWhere(); refreshHots(); }
   { const pu = 1 + .09 * Math.sin(t / 380); for (const k in HOTS) if (HOTS[k].vis.visible) HOTS[k].vis.scale.set(pu, pu, 1); }
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
