@@ -293,7 +293,7 @@ function room(r) {
 
 /* ---------- Shell ---------- */
 // ground, patios
-box(-60, 80, -1.4, -.05, -60, 35.9, M.green); box(-60, 15.1, -1.4, -.05, 35.9, 50.3, M.green); box(20.2, 80, -1.4, -.05, 35.9, 50.3, M.green); box(-60, 80, -1.4, -.05, 50.3, 110, M.green); // ground (hole for the sunken entry)
+box(-60, 80, -1.4, -.05, -60, 35.9, M.green); box(-60, 15.1, -1.4, -.05, 35.9, 50.3, M.green); box(20.2, 80, -1.4, -.05, 35.9, 50.3, M.green); box(-60, 80, -1.4, -.05, 50.3, 66, M.green); box(-60, 80, -1.4, -.3, 66, 72, M.green); box(-60, 80, -1.4, -.05, 72, 110, M.green);   // the 66-72 strip is built with the driveways below // ground (hole for the sunken entry)
 box(15.1, 20, -1.4, -.65, 36, 50, mat('#8a8579'));
 box(0, 20, -.1, 0, -16, 0, M.conc);        // back patio
 box(-300, 300, -1.4, -.05, -300, -60, M.green);
@@ -398,11 +398,25 @@ for (let i = 0; i < 16; i++) { if (i > 10) continue; const sx = -30 + i * 3.4, b
 // ===== Exterior seen through the glass: sunny sky, turf lawn, paver walkway + porch, palms, pink bougainvillea, neighbors, street =====
 function flat(x0, x1, z0, z1, y, c) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mat(c)); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); scene.add(m); }
 plane(12.5, 20.2, 50, 66, .012, T.pavers, true, 4);   box(12.5, 12.75, .01, .035, 50, 66, mat('#b9b4a8')); box(19.95, 20.2, .01, .035, 50, 66, mat('#b9b4a8')); for (let z = 50.5; z < 66; z += 2.6) box(12.75, 19.95, .012, .02, z, z + .04, mat('#8d7355'));   // concrete edging + faint paver bands                              // front walkway / porch pavers
-flat(8, 26, 66, 72, .008, '#d9d5cc');                                          // concrete driveway apron to the street
-flat(-80, 100, 66, 72, -.01, '#d3cfc6'); flat(-80, 100, 72, 84, -.01, '#6b6e73'); // sidewalk + street
-{ const JT = mat('#a6a299'); box(-80, 100, -.01, .45, 72, 72.5, mat('#c4c0b6')); box(-80, 100, .44, .46, 72, 72.5, JT);   // street curb + sidewalk saw-cut joints + driveway expansion joints (photo 17)
-  for (let x = -78; x < 100; x += 5) box(x, x + .08, .005, .015, 66, 72, JT);
-  for (let z = 66.8; z < 72; z += 5) box(8, 26, .012, .02, z, z + .06, JT); box(15.9, 15.98, .012, .02, 66, 72, JT);
+// Front strip (photo: Street View): each home has its own concrete driveway apron that slopes down to the street and flares at the curb. Between them sit curved lawn patches, no sidewalk.
+{ const ys = z => z < 71.2 ? .012 - .212 * (z - 66) / 5.2 : -.2 + .19 * (z - 71.2) / .8, FL = 2;   // 2.5 in drop over 5 ft, then a gutter pan back up to street level
+  const ct = tex(256, 256, (c, w, h) => { c.fillStyle = '#d9d5cb'; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${rnd() < .5 ? '90,86,78' : '255,255,250'},${.03 + rnd() * .05})`; const r = 2 + rnd() * 14; c.beginPath(); c.arc(rnd() * w, rnd() * h, r, 0, 7); c.fill(); } c.fillStyle = 'rgba(70,66,60,.35)'; c.fillRect(0, h * .46, w, 2); c.fillRect(w * .5, 0, 2, h); });
+  const cmat = new THREE.MeshLambertMaterial({ map: ct }), ap = [[12.4, 20.4], [-14, -6], [32.8, 40.8]];   // x range of each apron at the wall line; ours first
+  const edge = (a, b, z) => { const t = (z - 66) / 6; return [a - FL * t, b + FL * t]; };
+  for (const [a, b] of ap) { const g = new THREE.PlaneGeometry(1, 6, 1, 20); g.rotateX(-Math.PI / 2); const pa = g.attributes.position;
+    for (let k = 0; k < pa.count; k++) { const z = 66 + (pa.getZ(k) + 3), [xl, xr] = edge(a, b, z); pa.setX(k, xl + (pa.getX(k) + .5) * (xr - xl)); pa.setZ(k, z); pa.setY(k, ys(z)); } g.computeVertexNormals(); scene.add(new THREE.Mesh(g, cmat)); }
+  const gt = T.grass.clone(); gt.repeat.set(.2, .2); gt.needsUpdate = true; const gm = new THREE.MeshLambertMaterial({ map: gt });
+  const stops = [-60, ...ap.slice().sort((p, q) => p[0] - q[0]).flatMap(([a, b]) => [a, b]), 80];
+  for (let k = 0; k < stops.length; k += 2) { const xa = stops[k], xb = stops[k + 1], l = k > 0 ? 1 : 0, r = k + 1 < stops.length - 1 ? 1 : 0;
+    const sh = new THREE.Shape(); sh.moveTo(xa, 0); sh.lineTo(xb, 0);   // shape y = -z
+    if (r) { sh.quadraticCurveTo(xb - .1 + FL * .35, -3.2, xb - FL * 1.0, -6); } else sh.lineTo(xb, -6); sh.lineTo(xa + (l ? FL : 0), -6);
+    if (l) sh.quadraticCurveTo(xa + .1 - FL * .35, -3.2, xa, 0); else sh.lineTo(xa, 0);
+    const eg = new THREE.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: false }); eg.rotateX(-Math.PI / 2); const m = new THREE.Mesh(eg, gm); m.position.set(0, -.31, 66); scene.add(m); }
+  box(8, 44, -.3, -.2, 66, 72, mat('#cfcbc1'));
+  const dr = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .8), mat('#4a3a30')); dr.rotation.x = -Math.PI / 2; dr.position.set(16.4, ys(68.6) + .01, 68.6); scene.add(dr); }   // iron drain cover
+flat(-80, 100, 72, 84, -.01, '#6b6e73');   // street
+{ const JT = mat('#a6a299');    // street curb + sidewalk saw-cut joints + driveway expansion joints (photo 17)
+  
   // single-lane street: no center line. Far side: 3 ft lawn strip, then a clusia hedge
   box(-80, 100, 0, .45, 84, 84.5, mat('#c4c0b6'));
   flat(-80, 100, 84.5, 87.5, .005, '#6fae45');
