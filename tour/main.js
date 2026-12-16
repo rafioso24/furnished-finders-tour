@@ -1485,6 +1485,19 @@ function mergeStatic() {
     mg.computeBoundingSphere(); const mm = new THREE.Mesh(mg, list[0].material); mm.frustumCulled = false; scene.add(mm);
     for (const o of list) { o.parent.remove(o); o.geometry.dispose(); } }
 }
+// Phase 3: ?export=1 gathers the furniture (before mergeStatic) so a browser script can save it for Blender to use as shadow casters.
+if (new URLSearchParams(location.search).get('export')) {
+  scene.updateMatrixWorld(true);
+  const out = new THREE.Group(), lim = new THREE.Box3(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(22, 19, 52)), bb = new THREE.Box3(), sz = new THREE.Vector3(), ct = new THREE.Vector3();
+  scene.traverse(o => { if (!o.isMesh || !o.visible || Array.isArray(o.material) || o.material.transparent || o.material.visible === false) return;
+    for (let p = o.parent; p; p = p.parent) if (!p.visible) return;
+    bb.setFromObject(o); bb.getSize(sz); bb.getCenter(ct);
+    if (!lim.containsPoint(ct) || Math.max(sz.x, sz.y, sz.z) > 22 || o.userData.node) return;
+    const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    const m = new THREE.Mesh(g, o.material); out.add(m); });
+  window.__furn = out;
+  window.__lamps = MOOD.lamps.map(l => { const v = new THREE.Vector3(); l.m.getWorldPosition(v); return [v.x, v.y, v.z]; });
+}
 mergeStatic();
 if (BLENDER) {   // Phase 0: the house shell and collision come from Blender
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('./vendor/addons/loaders/GLTFLoader.js'), import('./vendor/addons/libs/meshopt_decoder.module.js')]);

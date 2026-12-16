@@ -8,6 +8,7 @@ ambient occlusion (Cycles DIFFUSE bake, direct + indirect, no color).
 The PNG stores irradiance / scale as 8-bit linear. scale is in tour/lightmaps/meta.json. The viewer multiplies it back.
 What is not baked: furniture and props (they are still built in the browser).
 """
+import json
 import math
 import os
 import sys
@@ -29,10 +30,14 @@ OUT = os.path.join(ROOT, "tour", "lightmaps")
 # Blender uses (x, -z, y).
 MOODS = {
     "day":    dict(sun=(62, 85, 90),  sun_color=(1.0, 0.97, 0.92), sun_strength=4.0,
-                   sky=(0.55, 0.72, 1.0), sky_strength=1.1),
+                   sky=(0.55, 0.72, 1.0), sky_strength=1.1, lamp=0),
     "golden": dict(sun=(62, 24, 120), sun_color=(1.0, 0.56, 0.29), sun_strength=3.2,
-                   sky=(1.0, 0.62, 0.55), sky_strength=0.55),
+                   sky=(1.0, 0.62, 0.55), sky_strength=0.55, lamp=2500),
 }
+
+
+def shell():
+    return [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("shell_")]
 
 
 def to_blender(v):
@@ -52,7 +57,7 @@ def setup_scene():
     sc.render.bake.use_pass_color = False
     sc.render.bake.margin = 6
     # glass would block the sun in the bake, so hide it
-    for o in build.meshes():
+    for o in shell():
         if "glass" in o.name.lower():
             o.hide_render = True
     # ground plane so light bounces off the yard and street
@@ -75,12 +80,39 @@ def setup_scene():
     return so, w
 
 
+def add_furniture():
+    """Furniture saved from the browser (?export=1) casts shadows and bounces color. It is not baked itself."""
+    f = os.path.join(HERE, "export", "furniture.glb")
+    if not os.path.exists(f) or os.environ.get("BAKE_FURNITURE") == "0":
+        print("FURNITURE_SKIPPED")
+        return []
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=f)
+    new = [o for o in bpy.data.objects if o not in before]
+    print("FURNITURE_OK", len([o for o in new if o.type == "MESH"]), "meshes")
+    return new
+
+
+def add_lamps():
+    f = os.path.join(HERE, "export", "lamps.json")
+    lamps = []
+    if os.path.exists(f):
+        for x, y, z in json.load(open(f)):
+            ld = bpy.data.lights.new("bake_lamp", "POINT")
+            ld.color = (1.0, 0.68, 0.37)
+            ld.shadow_soft_size = 0.4
+            ld.energy = 0
+            lo = bpy.data.objects.new("bake_lamp", ld)
+            lo.location = (x, -z, y - 0.2)
+            bpy.context.scene.collection.objects.link(lo)
+            lamps.append(lo)
+    return lamps
+
+
 def make_target_image(name):
     img = bpy.data.images.new(name, SIZE, SIZE, alpha=False, float_buffer=True)
     img.colorspace_settings.name = "Non-Color"
-    for o in build.meshes():
-        if o.name == "bake_ground":
-            continue
+    for o in shell():
         for slot in o.material_slots:
             nt = slot.material.node_tree
             node = nt.nodes.new("ShaderNodeTexImage")
@@ -96,7 +128,7 @@ def remove_target_nodes():
             m.node_tree.nodes.remove(m.node_tree.nodes["bake_target"])
 
 
-def bake(mood, cfg, sun, world):
+def bake(mood, cfg, sun, world, lamps):
     d = to_blender(cfg["sun"])
     sun.rotation_euler = d.to_track_quat("Z", "Y").to_euler()   # light shines along -Z, so Z points at the sun
     sun.data.color = cfg["sun_color"]
@@ -104,9 +136,11 @@ def bake(mood, cfg, sun, world):
     bg = world.node_tree.nodes["Background"]
     bg.inputs["Color"].default_value = (*cfg["sky"], 1)
     bg.inputs["Strength"].default_value = cfg["sky_strength"]
+    for lo in lamps:
+        lo.data.energy = cfg.get("lamp", 0)
     img = make_target_image("lm_" + mood)
     # bake onto the lightmap UV set
-    targets = [o for o in build.meshes() if o.name != "bake_ground" and not o.hide_render]
+    targets = [o for o in shell() if not o.hide_render]
     bpy.ops.object.select_all(action="DESELECT")
     for o in targets:
         o.data.uv_layers.active = o.data.uv_layers["UV_Lightmap"]
@@ -140,12 +174,13 @@ def bake(mood, cfg, sun, world):
 def main():
     build.main()
     sun, world = setup_scene()
+    add_furniture()
+    lamps = add_lamps()
     only = os.environ.get("BAKE_MOOD")
     for mood, cfg in MOODS.items():
         if only and mood != only:
             continue
-        bake(mood, cfg, sun, world)
-    import json
+        bake(mood, cfg, sun, world, lamps)
     old = json.load(open(os.path.join(OUT, "meta.json"))) if os.path.exists(os.path.join(OUT, "meta.json")) else {}
     old.update(META)
     json.dump(old, open(os.path.join(OUT, "meta.json"), "w"))

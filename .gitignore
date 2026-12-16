@@ -5,3 +5,4 @@ April Pollock screen record_files/
 blender/reference.glb
 blender/*.blend
 blender/*.blend1
+__pycache__/

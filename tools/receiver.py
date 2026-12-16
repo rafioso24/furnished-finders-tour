@@ -2,12 +2,12 @@
 
 Usage: python3 tools/receiver.py [port]   (default 8796)
 POST /screenshots/<dir>/<name>.png with the PNG bytes as the body. Only paths under
-screenshots/ and blender/textures/proc/ are accepted. Binds to 127.0.0.1 only.
+screenshots/, blender/textures/proc/ and blender/export/ are accepted (.png, .glb, .json). Binds to 127.0.0.1 only.
 """
 import http.server, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ALLOWED = [os.path.join(ROOT, "screenshots"), os.path.join(ROOT, "blender", "textures", "proc")]
+ALLOWED = [os.path.join(ROOT, "screenshots"), os.path.join(ROOT, "blender", "textures", "proc"), os.path.join(ROOT, "blender", "export")]
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -20,7 +20,7 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         dest = os.path.realpath(os.path.join(ROOT, self.path.lstrip("/")))
-        if not any(dest.startswith(a + os.sep) for a in ALLOWED) or not dest.endswith(".png"):
+        if not any(dest.startswith(a + os.sep) for a in ALLOWED) or not dest.endswith((".png", ".glb", ".json")):
             self.send_response(403); self._cors(); self.end_headers(); return
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         data = self.rfile.read(int(self.headers["Content-Length"]))
