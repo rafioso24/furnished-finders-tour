@@ -308,7 +308,8 @@ function lumpy(detail, amp) { // smooth, slightly lumpy sphere (shared vertices 
     pos.setXYZ(i, x * r, y * r, z * r); nor.setXYZ(i, x, y, z); }
   return g; }
 const OI = lumpy(2, .14);
-function oak(x, z, sc) { const g = new THREE.Group(); g.position.set(x, 0, z); const bark = mat('#5d4a39'), trunk = new THREE.Mesh(new THREE.CylinderGeometry(1.1 * sc, 1.7 * sc, 12 * sc, 9), bark); trunk.position.y = 6 * sc; g.add(trunk);
+const OAKS = [];   // positions only, in Blender mode they become Poly Haven trees
+function oak(x, z, sc) { if (BLENDER) { OAKS.push([x, z, sc]); return; } const g = new THREE.Group(); g.position.set(x, 0, z); const bark = mat('#5d4a39'), trunk = new THREE.Mesh(new THREE.CylinderGeometry(1.1 * sc, 1.7 * sc, 12 * sc, 9), bark); trunk.position.y = 6 * sc; g.add(trunk);
   for (let i = 0; i < 6; i++) { const br = new THREE.Mesh(new THREE.CylinderGeometry(.35 * sc, .7 * sc, (i < 4 ? 12 : 16) * sc, 7), bark); br.position.set(Math.cos(i * 1.6) * 3 * sc, 14 * sc, Math.sin(i * 1.6) * 3 * sc); br.rotation.z = Math.cos(i * 1.6) * .9; br.rotation.x = Math.sin(i * 1.6) * .9; g.add(br); }
   const gr = ['#2f6a2f', '#3a7a36', '#285a2a', '#44843c'].map(c => mat(c));
   for (let i = 0; i < 34; i++) { const a = rnd() * 6.28, d = rnd() * 15 * sc, bl = new THREE.Mesh(OI, gr[Math.floor(rnd() * 4)]); bl.scale.setScalar((4 + rnd() * 5) * sc); bl.position.set(Math.cos(a) * d, (17 + rnd() * 9) * sc, Math.sin(a) * d); bl.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); g.add(bl); }
@@ -695,7 +696,9 @@ wall('z', 14, 21.7, 35, FL2, TALL, 2, [{ a: 26.8, b: 29.5, y0: FL2, y1: FL2 + 6.
 { const Y = FL2, FX = 14.2, TR = mat('#f2efe8'), PN = mat('#383d4a'), STL = mat('#c2c6cb');   // hall side of the locked loft door: white casing, 4 raised panels, lever, deadbolt
   box(FX, FX + .08, Y, Y + 6.95, 26.62, 26.82, TR); box(FX, FX + .08, Y, Y + 6.95, 29.48, 29.68, TR); box(FX, FX + .08, Y + 6.8, Y + 7.0, 26.62, 29.68, TR);
   for (const [a, b] of [[27.05, 28.05], [28.25, 29.25]]) for (const [c, d] of [[.5, 3.0], [3.4, 6.3]]) { box(FX, FX + .04, Y + c, Y + d, a - .15, b + .15 - .1, PN); box(FX + .04, FX + .06, Y + c + .15, Y + d - .15, a - .05, b - .05, mat('#2e3340')); }
-  box(FX, FX + .1, Y + 3.1, Y + 3.25, 26.95, 27.45, STL); box(FX + .1, FX + .45, Y + 3.15, Y + 3.22, 27.1, 27.5, STL); const kn = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .3, 12), STL); kn.rotation.z = Math.PI / 2; kn.position.set(FX + .15, Y + 3.9, 27.2); scene.add(kn); }
+  box(FX, FX + .1, Y + 3.1, Y + 3.25, 26.95, 27.45, STL); box(FX + .1, FX + .45, Y + 3.15, Y + 3.22, 27.1, 27.5, STL); const kn = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .3, 12), STL); kn.rotation.z = Math.PI / 2; kn.position.set(FX + .15, Y + 3.9, 27.2); scene.add(kn);
+  box(FX, FX + .07, Y + 3.72, Y + 4.08, 27.04, 27.36, mat('#8e949b'));   // deadbolt rosette, so the thumb-turn sits on the door and not in the air
+  }
 box(13.55, 13.7, FL2 + 3, FL2 + 3.25, 27.2, 27.55, M.steel); box(13.5, 13.62, FL2 + 4.2, FL2 + 4.6, 27.2, 27.6, mat('#c0392b'));
 
 /* ---------- Furniture (simple shapes from the photos) ---------- */
@@ -1104,8 +1107,9 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
   furn(3.2, 20.9, 4.4, 1.7, 2.9, mat('#232a39')); box(.9, 5.5, 2.9, 3.05, 20.0, 21.6, mat('#f4f3ef'));
   box(1.5, 3.1, 3.05, 3.08, 20.35, 21.2, mat('#e4e2dc')); box(2.1, 2.2, 3.05, 3.5, 21.28, 21.38, CH); box(2.1, 2.4, 3.45, 3.5, 21.1, 21.38, CH);
   box(1, 5.4, 3.05, 3.5, 21.45, 21.5, mat('#8f8574'));
-  { const MC = ['#6e6552', '#a89c84', '#cfc6b0', '#4d4638', '#8c8470', '#e0d8c4'].map(c => mat(c));   // mosaic strip: small mixed glass tiles in two rows
-    for (let i = 0; i < 44; i++) for (let r = 0; r < 3; r++) box(1.0 + i * .1, 1.09 + i * .1, 3.05 + r * .15, 3.2 + r * .15, 21.43, 21.46, MC[(i * 7 + r * 3 + (i % 3)) % 6]); }
+  { const mt = tex(1024, 104, (g, w, h) => { const C = ['#6e6552', '#a89c84', '#cfc6b0', '#4d4638', '#8c8470', '#e0d8c4'], cw = w / 44, ch = h / 3; g.fillStyle = '#7d7566'; g.fillRect(0, 0, w, h);   // mosaic strip: small mixed glass tiles in 3 rows, grout between
+      for (let i = 0; i < 44; i++) for (let r = 0; r < 3; r++) { const gr = g.createLinearGradient(i * cw, r * ch, (i + 1) * cw, (r + 1) * ch); const c = C[(i * 7 + r * 3 + (i % 3)) % 6]; gr.addColorStop(0, c); gr.addColorStop(1, C[(i * 5 + r) % 6]); g.fillStyle = gr; g.fillRect(i * cw + 1.5, r * ch + 1.5, cw - 3, ch - 3); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(i * cw + 2, r * ch + 2, cw - 4, 2); } });
+    mt.colorSpace = THREE.SRGBColorSpace; mt.anisotropy = 8; const mp = new THREE.Mesh(new THREE.PlaneGeometry(4.4, .45), new THREE.MeshLambertMaterial({ map: mt })); mp.position.set(3.2, 3.275, 21.425); mp.rotation.y = Math.PI; scene.add(mp); }
   { const BZ = mat('#7a5a2c'), BZ2 = mat('#a07c3e');   // ornate bronze frame: gilt inner lip and carved corner blocks
     box(1.05, 5.35, 4.4, 4.5, 21.36, 21.4, BZ2); box(1.05, 5.35, 6.9, 7.0, 21.36, 21.4, BZ2); box(1.0, 1.1, 4.4, 7.0, 21.36, 21.4, BZ2); box(5.3, 5.4, 4.4, 7.0, 21.36, 21.4, BZ2);
     for (const [x, y] of [[.8, 4.2], [5.3, 4.2], [.8, 6.7], [5.3, 6.7]]) box(x, x + .3, y, y + .5, 21.35, 21.42, BZ); }
@@ -1502,6 +1506,7 @@ if (BLENDER) {   // Phase 0: the house shell and collision come from Blender
     scene.add(g); return g;
   };
   window.__put = put;
+  for (const [x, z, sc] of OAKS) await put('island_tree_01', x, 0, z, 30 * sc, (x * 7 + z) % 6.28);   // oaks, about 30 ft tall
   await put('potted_plant_01', 9.0, FL2 + 3.3, 9.3, 2.2, 0.6);   // master dresser, left of the mirror
 }
 const hotTex = tex(128, 128, (g, w, h) => { const r = w / 2; const gr = g.createRadialGradient(r, r, r * .2, r, r, r); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.62, 'rgba(255,255,255,.9)'); gr.addColorStop(.7, 'rgba(255,255,255,.25)'); gr.addColorStop(.78, 'rgba(255,255,255,.95)'); gr.addColorStop(.92, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
