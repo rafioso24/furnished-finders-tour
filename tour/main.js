@@ -458,17 +458,31 @@ box(0, 16, 9.6, 10.1, 49.6, 51.7, FAS); box(0, 20, 17.2, 17.8, 49.6, 51.7, FAS);
   for (let i = 0; i < 6; i++) box(1 + i * 1.9, 1.5 + i * 1.9, 1.2, 3.4, 65.55, 65.65, mat('#e4ddcc'));          // recessed panels
 }
 { // sky dome, clouds, sun
-  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256);
-  const SKYD = ['#1b66c9', '#3f8fe0', '#b9dcf5', '#e3f1fa', '#7fb35a', '#6aa83e'].map(x => new THREE.Color(x)), SKYG = ['#3b3f9a', '#c2539a', '#ff8f5e', '#ffd08c', '#a9a45a', '#7d8a46'].map(x => new THREE.Color(x));
-  const drawSky = k => { const gr2 = g.createLinearGradient(0, 0, 0, 256), cl = SKYD.map((d, i) => '#' + d.clone().lerp(SKYG[i], k).getHexString()); [0, .3, .48, .5, .52, 1].forEach((o, i) => gr2.addColorStop(o, cl[i])); g.fillStyle = gr2; g.fillRect(0, 0, 4, 256); st.needsUpdate = true; };
-  const st = new THREE.CanvasTexture(c); st.colorSpace = THREE.SRGBColorSpace; drawSky(0); MOOD.refs.drawSky = drawSky; MOOD.refs.clouds = [];
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(3600, 32, 16), new THREE.MeshBasicMaterial({ map: st, side: THREE.BackSide, depthWrite: false })); dome.renderOrder = -10; scene.add(dome); MOOD.refs.dome = dome;
-  const cc = document.createElement('canvas'); cc.width = cc.height = 128; const cg = cc.getContext('2d'); const rg = cg.createRadialGradient(64, 64, 4, 64, 64, 62); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.6, 'rgba(255,255,255,.7)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = rg; cg.fillRect(0, 0, 128, 128);
-  const ct = new THREE.CanvasTexture(cc);
-  for (const [x, y, z, sc] of [[-140, 170, 520, 190], [70, 230, 600, 230], [220, 150, 470, 170], [-300, 260, 640, 260], [10, 140, 380, 130], [330, 240, 560, 220], [-60, 300, 330, 200]]) for (const [dx, dy, k] of [[0, 0, 1], [.5, .05, .7], [-.55, .02, .75]]) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, opacity: .95, depthWrite: false, fog: false })); sp.scale.set(sc * k, sc * k * .42, 1); sp.position.set(x + dx * sc, y + dy * sc, z); scene.add(sp); MOOD.refs.clouds.push(sp); }
+  // Sky dome: one shader with a zenith/horizon gradient, haze, a sun glow that goes above 1.0 so it blooms, and drifting noise clouds.
+  const SK = { zen: ['#1b66c9', '#4d5497'], mid: ['#3f8fe0', '#d27f9a'], hor: ['#d4e9f7', '#ffb272'], gnd: ['#6aa83e', '#7d8a46'], cloud: ['#ffffff', '#ffb59e'], sun: ['#fff4dc', '#ff8f4a'] };
+  const U = { zen: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, gnd: { value: new THREE.Color() }, cloudCol: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, time: { value: 0 }, haze: { value: 0 } };
+  const mixc = (a, k) => new THREE.Color(a[0]).lerp(new THREE.Color(a[1]), k);
+  const drawSky = k => { for (const n of ['zen', 'mid', 'hor', 'gnd']) U[n].value.copy(mixc(SK[n], k)); U.cloudCol.value.copy(mixc(SK.cloud, k)); U.sunCol.value.copy(mixc(SK.sun, k)); U.haze.value = k; if (MOOD.refs.sun) U.sunDir.value.copy(MOOD.refs.sun.position).normalize(); };
+  MOOD.refs.drawSky = drawSky; MOOD.refs.clouds = []; MOOD.refs.skyU = U; drawSky(0);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(3600, 48, 24), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vDir; uniform vec3 zen, mid, hor, gnd, cloudCol, sunCol, sunDir; uniform float time, haze;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+      float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 11.7; a *= .5; } return s; }
+      void main() {
+        vec3 d = normalize(vDir); float h = d.y;
+        vec3 col = mix(hor, mid, smoothstep(0.0, .22, h)); col = mix(col, zen, smoothstep(.18, .9, h)); col = mix(col, gnd, smoothstep(0.0, -.06, h));
+        float sd = max(dot(d, sunDir), 0.0);
+        col += sunCol * (pow(sd, 1400.0) * 9.0 + pow(sd, 60.0) * .55 + pow(sd, 7.0) * (.16 + .2 * haze));
+        if (h > .005) { vec2 uv = d.xz / (h + .14) * 1.15 + vec2(time * .006, time * .002); float n = fbm(uv * 1.4); float cl = smoothstep(.5, .82, n) * smoothstep(.0, .1, h);
+          vec3 cc = cloudCol * (.8 + .3 * pow(sd, 3.0)) * mix(1.0, .78, smoothstep(.55, .85, n)); col = mix(col, cc, cl * .92); }
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` })); dome.renderOrder = -10; scene.add(dome); MOOD.refs.dome = dome;
   const sg = document.createElement('canvas'); sg.width = sg.height = 128; const sc2 = sg.getContext('2d'); const sr = sc2.createRadialGradient(64, 64, 2, 64, 64, 64); sr.addColorStop(0, 'rgba(255,255,240,1)'); sr.addColorStop(.18, 'rgba(255,244,200,.95)'); sr.addColorStop(1, 'rgba(255,230,160,0)'); sc2.fillStyle = sr; sc2.fillRect(0, 0, 128, 128);
-  const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(sg), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sun.scale.set(150, 150, 1); sun.position.set(190, 330, 700); scene.add(sun); MOOD.refs.sun = sun;
+  const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(sg), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sun.scale.set(150, 150, 1); sun.position.set(190, 330, 700); sun.visible = false; scene.add(sun); MOOD.refs.sun = sun;   // the sky shader draws the sun glow now; the sprite only carries the sun position
   const dl = new THREE.DirectionalLight('#fff7ea', 1.65); dl.position.set(70, 85, 120); dl.target.position.set(8, 0, 30); scene.add(dl, dl.target); MOOD.refs.dl = dl;
   dl.castShadow = true; dl.shadow.mapSize.set(4096, 4096); dl.shadow.bias = -.0006; dl.shadow.normalBias = .03; Object.assign(dl.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 20, far: 320 }); dl.shadow.camera.updateProjectionMatrix();
 }
@@ -1534,7 +1548,8 @@ if (BLENDER) {   // Phase 0: the house shell and collision come from Blender
   for (const [x, z, sc] of OAKS) await put('island_tree_01', x, 0, z, 30 * sc, (x * 7 + z) % 6.28);   // oaks, about 30 ft tall
   await put('potted_plant_01', 9.0, FL2 + 3.3, 9.3, 2.2, 0.6);   // master dresser, left of the mirror
 }
-const hotTex = tex(128, 128, (g, w, h) => { const r = w / 2; const gr = g.createRadialGradient(r, r, r * .2, r, r, r); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.62, 'rgba(255,255,255,.9)'); gr.addColorStop(.7, 'rgba(255,255,255,.25)'); gr.addColorStop(.78, 'rgba(255,255,255,.95)'); gr.addColorStop(.92, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const hotTex = tex(128, 128, (g, w, h) => { const r = w / 2; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.arc(r, r, r * .86, 0, 7); g.fill();   // ring and dot hotspot
+  g.lineWidth = w * .075; g.strokeStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.arc(r, r, r * .72, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,.98)'; g.beginPath(); g.arc(r, r, r * .22, 0, 7); g.fill(); });
 const HOTS = {};
 for (const k in NODES) { const [x, z, y] = NODES[k];
   const m = new THREE.Mesh(new THREE.CircleGeometry(.75, 32), new THREE.MeshBasicMaterial({ map: hotTex, transparent: true, depthWrite: false, opacity: .9, fog: false }));
@@ -1579,7 +1594,7 @@ const menu = document.getElementById('menu');
 let grp = '';
 for (const s of SPOTS) {
   if (s.grp !== grp) { grp = s.grp; const h = document.createElement('div'); h.className = 'grp'; h.textContent = grp; menu.append(h); }
-  const b = document.createElement('button'); b.innerHTML = `<img src="${s.photos.length ? P(s.photos[0]) : P(8)}" alt=""><span>${s.name}</span>`;
+  const b = document.createElement('button'); b.dataset.spot = s.id; b.setAttribute('aria-label', s.name); b.innerHTML = `<img src="${s.photos.length ? P(s.photos[0]) : P(8)}" alt=""><span>${s.name}</span>`;
   b.onclick = () => { if (s.id[0] === 'c' && SPOT_OF[s.id] === s.id && !COMM.walk(me.x, me.z)) { startFlight(s); return; } teleport(s); cur = s.id; menu.classList.remove('open'); };
   menu.append(b);
 }
@@ -1597,7 +1612,16 @@ document.getElementById('gn').onclick = () => { gx = (gx + 1) % gl.length; showG
 addEventListener('keydown', e => { if (e.code === 'Escape') gal.classList.remove('open'); });
 
 /* ---------- Loop ---------- */
-function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+// Bloom (UnrealBloomPass on a half-float target, then tone mapping). It is off on touch phones unless ?bloom=1, and off with ?bloom=0.
+const BLOOM = (() => { const q = new URLSearchParams(location.search).get('bloom'); return q === '1' || (q !== '0' && !matchMedia('(pointer: coarse)').matches); })();
+let composer = null, bloomPass = null;
+if (BLOOM) {
+  const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all([import('./vendor/addons/postprocessing/EffectComposer.js'), import('./vendor/addons/postprocessing/RenderPass.js'), import('./vendor/addons/postprocessing/UnrealBloomPass.js'), import('./vendor/addons/postprocessing/OutputPass.js')]);
+  composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .32, .55, 1.0); composer.addPass(bloomPass); composer.addPass(new OutputPass());
+}
+function draw() { if (composer) composer.render(); else renderer.render(scene, camera); }
+function resize() { renderer.setSize(innerWidth, innerHeight); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 let last = performance.now(), tick = 0;
 // Day / golden hour mood: sky, sun, ambient light and the house lamps blend with MOOD.k (0 = day, 1 = golden hour)
@@ -1607,7 +1631,7 @@ function applyMood(k) { const R = MOOD.refs, L = (a, b) => a + (b - a) * k;
   AMB.color.copy(mix(...MC.amb, k)); AMB.intensity = L(.9, .5); HEMI.color.copy(mix(...MC.hs, k)); HEMI.groundColor.copy(mix(...MC.hg, k)); HEMI.intensity = L(.95, .6);
   R.dl.color.copy(mix(...MC.sun, k)); R.dl.intensity = L(1.65, 1.5); R.dl.position.set(70, L(85, 24), L(120, 150));
   R.sun.position.set(190, L(330, 55), 700); R.sun.material.color.set(mix('#ffffff', '#ff7a3c', k)); R.sun.scale.setScalar(L(150, 260));
-  for (const c of R.clouds) c.material.color.copy(mix(...MC.cl, k)); R.drawSky(k);
+  R.drawSky(k);
   lamp.intensity = L(28, 14);
   for (const o of MOOD.lamps) { o.l.intensity = L(0, 11); o.m.material.emissive.copy(o.e0).lerp(_c.set('#ffb25e'), k); o.m.material.emissiveIntensity = L(o.i0, 1.5); }
   if (BAKE) { AMB.intensity *= .3; HEMI.intensity *= .3; for (const o of MOOD.lamps) o.l.intensity *= .4; /* the golden lightmap already holds the lamp light */ window.__bakeUpdate && window.__bakeUpdate(k); }
@@ -1651,7 +1675,8 @@ function frame(t) {
   MOOD.refs.dome.position.set(camera.position.x, 0, camera.position.z);
   place(); if ((tick++ % 10) === 0 && !flight) { updateWhere(); refreshHots(); }
   { const pu = 1 + .09 * Math.sin(t / 380); for (const k in HOTS) if (HOTS[k].vis.visible) HOTS[k].vis.scale.set(pu, pu, 1); }
-  renderer.render(scene, camera); requestAnimationFrame(frame);
+  if (MOOD.refs.skyU) MOOD.refs.skyU.time.value = performance.now() / 1000;
+  draw(); requestAnimationFrame(frame);
 }
 scene.traverse(o => { if (!o.isMesh || o.userData.node || o.userData.hot || o.material.transparent || o.material.visible === false || o.isSprite) return; if (o.geometry.boundingSphere === null) o.geometry.computeBoundingSphere(); const big = o.geometry.boundingSphere.radius > 150; o.castShadow = !big; o.receiveShadow = true; if (o.material.side !== undefined) o.material.shadowSide = THREE.DoubleSide; });
 // Real photo detail from the listing photos (crops in photos/crops): artwork replaced by the photographed pieces, tile and rug get the real surface variation blended on top
@@ -1668,5 +1693,5 @@ scene.traverse(o => { if (!o.isMesh || o.userData.node || o.userData.hot || o.ma
 Object.assign(me, { x: -26, z: 108, y: 24, yaw: 0, pitch: -.3 }); place(); updateWhere();
 fly = { t0: performance.now() + 1100, T: 5200 };   // opening flight: swoop in from the front at an angle, come down to the street, then glide inside
 requestAnimationFrame(frame);
-window.__tour = { T, ROOMS, SUNK, H1, FL2, TALL, scene, camera, renderer, THREE, me, teleport, SPOTS, COL, blocked, tryMove, NODES, EDGES, goTo, pickY, HOTS, MOOD, pivot: doorPivot, snap: () => { renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png"); }, door: () => ({ ang: doorAng, target: doorTarget, n: doorPivot.children.length }) };
+window.__tour = { LABEL, SPOT_OF, getCur: () => cur, goSpot: id => { const s = SPOTS.find(x => x.id === id); if (s) { teleport(s); cur = id; } }, T, ROOMS, SUNK, H1, FL2, TALL, scene, camera, renderer, THREE, me, teleport, SPOTS, COL, blocked, tryMove, NODES, EDGES, goTo, pickY, HOTS, MOOD, pivot: doorPivot, snap: () => { draw(); return renderer.domElement.toDataURL("image/png"); }, door: () => ({ ang: doorAng, target: doorTarget, n: doorPivot.children.length }) };
 setTimeout(() => { const l = document.getElementById('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 600); }, 400);
