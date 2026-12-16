@@ -1554,6 +1554,11 @@ MOOD.target = localStorage.getItem('tourMood') !== 'day' ? 1 : 0; MOOD.k = MOOD.
   const SET = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 16a5.5 5.5 0 0 1 11 0z" fill="#ff7e4a" stroke="#d9482e"/><path d="M12 5v2.6M4.2 9.2l1.7 1.7M19.8 9.2l-1.7 1.7M2.5 16h2M19.5 16h2M4 20h16M7 22.5h10" stroke="#d9482e"/></svg>';
   const paint = () => { b.innerHTML = MOOD.target ? SET : SUN; b.title = MOOD.target ? 'Golden hour (click for daytime)' : 'Daytime (click for golden hour)'; };
   b.onclick = () => { MOOD.target = MOOD.target ? 0 : 1; localStorage.setItem('tourMood', MOOD.target ? 'golden' : 'day'); paint(); }; paint(); document.body.appendChild(b); }
+// Place toggle: townhome <-> clubhouse. Shows where the next tap goes.
+{ const b = document.createElement('button'); b.id = 'place'; b.className = 'float pill';
+  const paint = () => { const inC = COMM.walk(me.x, me.z); b.textContent = inC ? '🏠 Townhome' : '🏊 Clubhouse'; b.setAttribute('aria-label', inC ? 'Go to the townhome' : 'Fly to the clubhouse'); };
+  b.onclick = () => { if (flight) return; if (COMM.walk(me.x, me.z)) { const s = SPOTS.find(q => q.id === 'living'); teleport(s); cur = s.id; } else startFlight(SPOTS.find(q => q.id === 'cpool')); paint(); menu.classList.remove('open'); };
+  setInterval(paint, 300); paint(); document.body.appendChild(b); }
 function frame(t) {
   const dt = Math.min(.05, (t - last) / 1000); last = t;
   const k = c => keys.has(c);
