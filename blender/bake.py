@@ -9,6 +9,7 @@ The PNG stores irradiance / scale as 8-bit linear. scale is in tour/lightmaps/me
 What is not baked: furniture and props (they are still built in the browser).
 """
 import json
+import json
 import math
 import os
 import sys

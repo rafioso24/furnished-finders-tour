@@ -130,7 +130,7 @@ def GLASS():
 def FLOOR(kind):
     if kind == "tileGray":
         return pbr("tileGray", tx("Tiles141", "color.jpg"), tx("Tiles141", "normal.jpg"), tx("Tiles141", "rough.jpg"),
-                   tint=hex_rgba("#dcdcd8"), feet=4.0)
+                   tint=hex_rgba("#ece6da"), feet=12.0)   # 24 inch tiles: the texture holds 6 tiles per repeat, so 12 ft per repeat
     if kind == "tileBeige":
         return pbr("tileBeige", tx("Tiles141", "color.jpg"), tx("Tiles141", "normal.jpg"), tx("Tiles141", "rough.jpg"),
                    tint=hex_rgba("#e8dfcc"), feet=4.0)
