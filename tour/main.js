@@ -1184,7 +1184,7 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
     for (let c = 0; c < 3; c++) { const a = Z0 + c * w + .08, bz = Z0 + (c + 1) * w - .08; box(X1, X1 + .05, Y + 2.3, Y + 2.9, a, bz, DT); ring(X1 + .08, Y + 2.55, (a + bz) / 2); }
     for (let r = 0; r < 3; r++) { const yy = Y + .4 + r * .62; box(X1, X1 + .05, yy, yy + .56, Z0 + .08, Z1 - .08, DT); for (const f of [.3, .7]) ring(X1 + .08, yy + .27, Z0 + (Z1 - Z0) * f); box(X1 + .05, X1 + .06, yy + .05, yy + .51, Z0 + .18, Z1 - .18, DW); }
     col(X0 - .1, X1 + .1, Z0 - .1, Z1 + .1, 2);
-    { const pot = new THREE.Mesh(new THREE.CylinderGeometry(.22, .17, .3, 10), mat('#d9d4c6')); pot.position.set(9.0, Y + 3.3, 9.3); scene.add(pot); for (let i = 0; i < 6; i++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), mat('#3f8f46')); lf.scale.set(1, 1.2, 1); lf.position.set(9.0 + Math.cos(i) * .22, Y + 3.7 + (i % 3) * .12, 9.3 + Math.sin(i) * .22); scene.add(lf); }
+    if (!BLENDER) { const pot = new THREE.Mesh(new THREE.CylinderGeometry(.22, .17, .3, 10), mat('#d9d4c6')); pot.position.set(9.0, Y + 3.3, 9.3); scene.add(pot); for (let i = 0; i < 6; i++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), mat('#3f8f46')); lf.scale.set(1, 1.2, 1); lf.position.set(9.0 + Math.cos(i) * .22, Y + 3.7 + (i % 3) * .12, 9.3 + Math.sin(i) * .22); scene.add(lf); }
       const bk = new THREE.Mesh(new THREE.CylinderGeometry(.55, .45, .4, 12), mat('#d6c7a4')); bk.position.set(9.1, Y + 3.35, 11.4); scene.add(bk); const bg = new THREE.Mesh(new THREE.SphereGeometry(.5, 10, 8), mat('#c9b98e')); bg.scale.set(1, .6, 1); bg.position.set(9.1, Y + 3.7, 11.4); scene.add(bg); }
     for (const z of [9.6, 13.2]) { box(8.2, 8.4, Y + 4.9, Y + 5.3, z - .22, z + .22, mat('#d9cfb8')); box(8.4, 8.5, Y + 5.3, Y + 5.7, z - .05, z + .05, mat('#f3ecd8')); box(8.2, 8.55, Y + 4.7, Y + 4.9, z - .15, z + .15, mat('#8a6a3a')); }
     box(8.2, 8.3, Y + 5.0, Y + 6.0, 11.2, 12.0, mat('#2a2a2e')); }
@@ -1492,6 +1492,17 @@ if (BLENDER) {   // Phase 0: the house shell and collision come from Blender
   gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
   scene.add(gltf.scene);
   COL.length = 0; COL.push(...cj.rects);
+  // Phase 2: CC0 models from Poly Haven replace code-built props. Model units are meters, the tour uses feet.
+  const put = async (name, x, y, z, ft, ry = 0) => {
+    const g = (await gl.loadAsync('models/' + name + '.glb')).scene;
+    const box = new THREE.Box3().setFromObject(g), h = box.max.y - box.min.y;
+    g.scale.setScalar(ft / h); g.position.set(x, y, z); g.rotation.y = ry;
+    g.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(g); g.position.y += y - b2.min.y;   // sit on the surface
+    g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } });
+    scene.add(g); return g;
+  };
+  window.__put = put;
+  await put('potted_plant_01', 9.0, FL2 + 3.3, 9.3, 2.2, 0.6);   // master dresser, left of the mirror
 }
 const hotTex = tex(128, 128, (g, w, h) => { const r = w / 2; const gr = g.createRadialGradient(r, r, r * .2, r, r, r); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.62, 'rgba(255,255,255,.9)'); gr.addColorStop(.7, 'rgba(255,255,255,.25)'); gr.addColorStop(.78, 'rgba(255,255,255,.95)'); gr.addColorStop(.92, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
 const HOTS = {};
