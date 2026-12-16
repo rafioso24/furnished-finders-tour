@@ -125,14 +125,15 @@ const fab = (c, k = 1) => cloth(new THREE.MeshLambertMaterial({ color: c }), k);
 // Louvered door leaf: white stiles and rails, dark recess, thin flat slats tilted down toward the room (outer edge lower), each overlapping the one below.
 // face: '+z' | '+x' | '-x' = direction the door faces. t0..t1 = span along the wall, y0..y1 = height, p = wall-face coordinate.
 let LV = null;
-function louverLeaf(face, p, t0, t1, y0, y1) {
-  if (!LV) LV = { w: mat('#f6f4ee'), d: mat('#33302b'), g: new THREE.BoxGeometry(1, .028, .36) };
-  const st = .15, tilt = .72, th = face === '+z' ? 0 : face === '+x' ? Math.PI / 2 : -Math.PI / 2, nx = face === '+x' ? 1 : face === '-x' ? -1 : 0, nz = face === '+z' ? 1 : 0;
+function louverLeaf(face, p, t0, t1, y0, y1, pitch = .19, mid = false) {
+  if (!LV) LV = { w: mat('#f6f4ee'), d: mat('#33302b'), g: new THREE.BoxGeometry(1, .03, .3) };
+  const st = .15, tilt = 1.0, th = face === '+z' ? 0 : face === '+x' ? Math.PI / 2 : -Math.PI / 2, nx = face === '+x' ? 1 : face === '-x' ? -1 : 0, nz = face === '+z' ? 1 : 0;
   const B = (a0, a1, b0, b1, d0, d1, m) => face === '+z' ? box(a0, a1, b0, b1, p + d0, p + d1, m) : face === '+x' ? box(p + d0, p + d1, b0, b1, a0, a1, m) : box(p - d1, p - d0, b0, b1, a0, a1, m);
   B(t0, t1, y0, y0 + st, 0, .07, LV.w); B(t0, t1, y1 - st, y1, 0, .07, LV.w); B(t0, t0 + st, y0, y1, 0, .07, LV.w); B(t1 - st, t1, y0, y1, 0, .07, LV.w);   // frame
   B(t0 + st, t1 - st, y0 + st, y1 - st, 0, .02, LV.d);                                                                                              // dark recess
-  const a = t0 + st + .015, b = t1 - st - .015, len = b - a, tc = (a + b) / 2, pitch = .245;
-  for (let y = y0 + st + .12; y < y1 - st - .06; y += pitch) { const m = new THREE.Mesh(LV.g, LV.w); m.scale.x = len; m.rotation.order = 'YXZ'; m.rotation.set(tilt, th, 0);
+  const a = t0 + st + .015, b = t1 - st - .015, len = b - a, tc = (a + b) / 2, ym = (y0 + y1) / 2;
+  if (mid) B(t0 + st, t1 - st, ym - .3, ym + .3, 0, .07, LV.w);   // solid mid-rail where the two louvered halves meet
+  for (let y = y0 + st + .12; y < y1 - st - .06; y += pitch) { if (mid && Math.abs(y - ym) < .36) continue; const m = new THREE.Mesh(LV.g, LV.w); m.scale.x = len; m.rotation.order = 'YXZ'; m.rotation.set(tilt, th, 0);
     const off = .075; m.position.set(face === '+z' ? tc : p + nx * off, y, face === '+z' ? p + off : tc); scene.add(m); } }
 // Pillow geometry: a puffy superellipsoid that is fat in the middle, tapers to a seam at the edges and pinches at the corners
 const PGC = new Map();
@@ -696,7 +697,7 @@ rail(14, 42, 46, 10, 7.5); rail(14, 46, 50, 7.5, 7.5); rail(14, 35, 42, 10, 10);
   for (let i = 0; i < 10; i++) box(AX0, AX1, -SUNK.d + (i + 1) * RA - .17, -SUNK.d + (i + 1) * RA, 36 + i - .1, 36 + i, NS);
   for (let j = 0; j < 4; j++) box(BX0, BX1, 7.5 + (j + 1) * .625 - .17, 7.5 + (j + 1) * .625, 46 - j, 46.1 - j, NS);
   for (const [x, z, y] of [[16.8, 38, yA(38)], [16.8, 46, yA(46)], [14, 42, 10], [14, 46, 7.5], [14, 50, 7.5], [16.8, 42, 10], [16.8, 35, 10], [14, 35, 10]]) { box(x - .13, x + .13, y, y + 3.4, z - .13, z + .13, M.wood); box(x - .17, x + .17, y + 3.4, y + 3.5, z - .17, z + .17, mat('#8f5a2e')); }
-  box(14.2, 14.3, FL2 + 5.3, FL2 + 6.1, 32.9, 33.1, M.black); box(14.3, 14.55, FL2 + 5.5, FL2 + 5.9, 32.85, 33.15, mat('#fff0c8', { emissive: '#ffe2a0', emissiveIntensity: .8 }));
+  box(14.2, 14.32, FL2 + 5.9, FL2 + 6.55, 32.8, 33.3, M.black); box(14.32, 14.5, FL2 + 5.95, FL2 + 6.4, 32.8, 33.3, M.black); box(14.32, 14.46, FL2 + 4.7, FL2 + 6.0, 33.0, 33.18, mat('#f1efe4', { emissive: '#ffe2a0', emissiveIntensity: .7, transparent: true, opacity: .92 }));   // black backplate with a hanging frosted glass bar (photo 11)
   const pl = new THREE.PointLight('#ffe9c0', .5, 14); pl.position.set(15, FL2 + 5.7, 33); scene.add(pl); }
 rail(16.8, 35, 42, 10, 10);
 slope(19.78, 36, 46, -SUNK.d + .3, 7.8, .05, .55, mat('#f4f1ea')); slope(14.9, 42, 46, 10.2, 7.7, .05, .5, mat('#f4f1ea'));   // white skirt boards along the stair walls                                                                       // bridge edge over flight 1
@@ -709,7 +710,7 @@ wall('z', 14, 21.7, 35, FL2, TALL, 2, [{ a: 26.8, b: 29.5, y0: FL2, y1: FL2 + 6.
 // loft door hardware + lock plate
 { const Y = FL2, FX = 14.2, TR = mat('#f6f4ee'), KB = mat('#141416');   // hall side of the loft door: white-framed double door with frosted glass and black knobs
   box(FX, FX + .08, Y, Y + 6.95, 26.62, 26.82, TR); box(FX, FX + .08, Y, Y + 6.95, 29.48, 29.68, TR); box(FX, FX + .08, Y + 6.8, Y + 7.0, 26.62, 29.68, TR);
-  const FG = new THREE.MeshLambertMaterial({ color: '#eef3f3', emissive: '#dfe8ea', emissiveIntensity: .25, transparent: true, opacity: .93 });   // frosted white glass
+  const FG = new THREE.MeshLambertMaterial({ color: '#cdd3d1', emissive: '#aeb7b6', emissiveIntensity: .2, transparent: true, opacity: .95 });   // frosted white glass
   for (const [z0, z1] of [[26.82, 28.15], [28.15, 29.48]]) {   // two leaves: white stiles and rails with a frosted pane inside
     box(FX, FX + .06, Y, Y + 6.8, z0, z0 + .14, TR); box(FX, FX + .06, Y, Y + 6.8, z1 - .14, z1, TR);
     box(FX, FX + .06, Y, Y + .5, z0, z1, TR); box(FX, FX + .06, Y + 6.3, Y + 6.8, z0, z1, TR);
@@ -1154,16 +1155,21 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
 // Hallway polish: baseboards, flush ceiling lights, small framed prints
 { const BB = mat('#f4f1ea');
   box(9.6, 9.68, 0, .45, 13.7, 21.7, BB); box(12.72, 12.8, 0, .45, 13.7, 21.7, BB);                       // downstairs hall baseboards
-  for (const [x, y, z] of [[11.2, H1 - .05, 15.5], [11.2, H1 - .05, 19.5], [17, TALL - .05, 28.5], [17, TALL - .05, 33]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, .12, 18), new THREE.MeshLambertMaterial({ color: '#fffaf0', emissive: '#fff1d0', emissiveIntensity: .5 })); l.position.set(x, y - .06, z); scene.add(l); }
+  for (const [x, y, z] of [[11.2, H1 - .05, 15.5], [11.2, H1 - .05, 19.5]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, .12, 18), new THREE.MeshLambertMaterial({ color: '#fffaf0', emissive: '#fff1d0', emissiveIntensity: .5 })); l.position.set(x, y - .06, z); scene.add(l); }
   box(19.72, 19.8, FL2, FL2 + .45, 23, 33.5, BB);       // upstairs hall baseboards
   for (const z of [18.2, 20.2]) { box(12.9, 12.95, 4.2, 6.0, z - .45, z + .45, mat('#2b2420')); box(12.88, 12.9, 4.35, 5.85, z - .33, z + .33, mat(z < 19 ? '#e9dcc3' : '#cfd9d3')); } }
-// Upstairs hall closet (right wall): 4 white slatted bifold doors, same style as the kitchen closets
-{ const WH = mat('#f6f4ee'), SEAM = mat('#b9b4a6'), Z0 = 23, Z1 = 33.5, H = 6.9, n = 4, w = (Z1 - Z0) / n;
-  box(19.5, 19.9, FL2, FL2 + H, Z0, Z1, WH);
-  for (let k = 0; k < n; k++) louverLeaf('-x', 19.5, Z0 + k * w + .02, Z0 + (k + 1) * w - .02, FL2 + .05, FL2 + H - .05);
-  for (let k = 0; k <= n; k++) box(19.4, 19.5, FL2, FL2 + H, Z0 + k * w - .015, Z0 + k * w + .015, SEAM);
-  for (let k = 0; k < n; k++) for (const d of [.1, w - .21]) box(19.32, 19.42, FL2 + 3.2, FL2 + 3.45, Z0 + k * w + d, Z0 + k * w + d + .11, KN);   // one row of knobs, two per leaf, evenly spread left to right
-  box(19.38, 19.5, FL2 + H, FL2 + H + .1, Z0 - .05, Z1 + .05, WH); }
+// Upstairs hall closets (right wall), from photos 8, 9 and 11: a pair of white louvered bifolds by the bedroom, a plaster pier with the thermostat and a double switch, then a bank of 6 bifold leaves toward the stairs. Round white wood knobs.
+{ const WH = mat('#f6f4ee'), SEAM = mat('#b9b4a6'), RK = mat('#f3f0e8'), Z0 = 23, ZP0 = 25.3, ZP1 = 26.7, Z1 = 33.5, H = 6.9;
+  const bank = (a, b, n) => { const w = (b - a) / n; box(19.5, 19.9, FL2, FL2 + H, a, b, WH);
+    for (let k = 0; k < n; k++) { louverLeaf('-x', 19.5, a + k * w + .02, a + (k + 1) * w - .02, FL2 + .05, FL2 + H - .05, undefined, true); }
+    for (let k = 0; k <= n; k++) box(19.4, 19.5, FL2, FL2 + H, a + k * w - .015, a + k * w + .015, SEAM);
+    for (let k = 0; k < n; k += 2) { const z = a + (k + 1) * w; for (const d of [-.16, .16]) { box(19.3, 19.4, FL2 + 3.25, FL2 + 3.5, z + d - .125, z + d + .125, RK); } }   // one knob each side of every closing seam
+    box(19.38, 19.5, FL2 + H, FL2 + H + .1, a - .05, b + .05, WH); };
+  bank(Z0, ZP0, 2); bank(ZP1, Z1, 6);
+  box(19.5, 19.6, FL2, FL2 + H + .1, ZP0, ZP1, mat('#e9e3d4'));                                                                       // plaster pier
+  box(19.4, 19.5, FL2 + 4.3, FL2 + 5.4, 25.62, 26.38, mat('#f4f1ea')); { const d = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .14, 24), mat('#aeb3b8')); d.rotation.z = Math.PI / 2; d.position.set(19.33, FL2 + 4.85, 26); scene.add(d);
+    const dsp = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .02, 24), mat('#3a8dff', { emissive: '#2f7dff', emissiveIntensity: 1.2 })); dsp.rotation.z = Math.PI / 2; dsp.position.set(19.255, FL2 + 4.85, 26); scene.add(dsp); }   // round thermostat with a blue display
+  box(19.4, 19.46, FL2 + 3.35, FL2 + 4.0, 25.72, 26.28, mat('#f4f1ea')); box(19.36, 19.4, FL2 + 3.5, FL2 + 3.85, 25.78, 25.98, mat('#e2ddd0')); box(19.36, 19.4, FL2 + 3.5, FL2 + 3.85, 26.02, 26.22, mat('#e2ddd0')); }   // double light switch
 // Master French doors (back wall): white, 4 panels. The outer two stay fixed, the middle two are held open into the room (white frames, glass panes, brass lever handles)
 { const BR = mat('#c9a14a'), Y = FL2 + .2, x0 = 10.5, pw = 2.25, GLS = new THREE.MeshLambertMaterial({ color: '#dff0ff', transparent: true, opacity: .22, depthWrite: false });
   for (const k of [0, 3]) { const a = x0 + k * pw; box(a + .04, a + pw - .04, Y + 3.4, Y + 3.55, .1, .2, M.white); box(a + .04, a + pw - .04, Y + .5, Y + .65, .1, .2, M.white); box(a + .04, a + pw - .04, Y + 6.4, Y + 6.55, .1, .2, M.white); }
