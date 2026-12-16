@@ -386,11 +386,25 @@ for (let i = 0; i < 16; i++) { if (i > 10) continue; const sx = -30 + i * 3.4, b
 { const Y = FL2; box(.2, 8.0, TALL - 1.1, TALL, 6.2, 7.6, mat('#eeebe3')); box(.2, 8.0, TALL - 1.15, TALL - 1.1, 6.15, 7.65, mat('#d9d4c6'));   // closet soffit beam (photo 11)
   for (const z0 of [5.4, 14.3]) { box(19.18, 19.22, Y + 3.5, Y + 3.9, z0 + .83, z0 + .87, mat('#c9a14a')); box(19.1, 19.3, Y + 3.9, Y + 4.0, z0 + .75, z0 + .95, mat('#c9a14a')); box(19.0, 19.4, Y + 2.2, Y + 2.25, z0 + .65, z0 + 1.05, mat('#a9a79f')); }
   box(13.15, 19.7, Y + 1.95, Y + 1.98, 7.55, 13.85, mat('#f7f3e8')); box(13.4, 14.0, Y + 1.97, Y + 2.0, 7.55, 13.85, mat('#cfc9ba')); }
+// Roof (photos: Street View). Two shed lines face the street with a dark clerestory band between them (the loft "skylight"), then one slope runs down the back from the apex.
+let SHG = null; const mkSHG = () => tex(128, 128, (g, w, h) => { g.fillStyle = '#5c4d42'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { g.fillStyle = 'rgba(20,14,10,.35)'; g.fillRect(0, y, w, 1.5); for (let x = (y / 8 % 2) * 8; x < w; x += 16) g.fillRect(x, y, 1, 8); } for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '255,235,210' : '20,14,10'},${.03 + rnd() * .06})`; g.fillRect(rnd() * w, rnd() * h, 3, 2); } });
+function roofShell(x0, x1, zF, zB, yb, rs = 1, detail = true) {
+  if (!SHG) SHG = mkSHG();
+  const R = zF - zB, zA = zF - .17 * R, zP = zF - .5 * R, yA = yb + 2.3 * rs, yB = yb + 5.0 * rs, yP = yb + 7.4 * rs, zE = zB - .6, yE = yb + .4 * rs, zO = zF + .9;
+  const yBa = yB + (yP - yB) * (.7 / (zA + .7 - zP)), W = x1 - x0;
+  const shm = new THREE.MeshLambertMaterial({ map: SHG, side: THREE.DoubleSide }); const strip = (p0, p1) => { const len = Math.hypot(p0[0] - p1[0], p0[1] - p1[1]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x0, p0[1], p0[0], x1, p0[1], p0[0], x1, p1[1], p1[0], x0, p1[1], p1[0]], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, W / 8, 0, W / 8, len / 4, 0, len / 4], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); const m = new THREE.Mesh(g, shm); m.castShadow = true; scene.add(m); };
+  strip([zO, yb], [zA, yA]); strip([zA + .7, yB], [zP, yP]); strip([zP, yP], [zE, yE]);
+  const sh = new THREE.Shape([[zO, yb], [zA, yA], [zA, yBa], [zP, yP], [zE, yE], [zE, yb]].map(([z, y]) => new THREE.Vector2(-z, y)));
+  const capM = new THREE.MeshLambertMaterial({ color: '#f3e8cc', side: THREE.DoubleSide });
+  for (const x of [x0, x1]) { const cg = new THREE.ShapeGeometry(sh); cg.rotateY(Math.PI / 2); const c = new THREE.Mesh(cg, capM); c.position.x = x; scene.add(c); }
+  const wg = new THREE.BoxGeometry(W, yBa - yA, .12); const wm = new THREE.Mesh(wg, new THREE.MeshLambertMaterial({ color: '#2a3033' })); wm.position.set((x0 + x1) / 2, (yA + yBa) / 2, zA); scene.add(wm);   // dark clerestory glass
+  if (detail) { for (let x = x0 + 1; x < x1 - .9; x += .75) box(x, x + .08, yA + .2, yB - .1, zA + .06, zA + .12, mat('#12161a'));   // vertical louver bars
+    box(x0 - .1, x1 + .1, yb - .1, yb + .35, zO - .2, zO + .1, FAS); box(x0 - .1, x1 + .1, yB - .35, yB + .1, zA + .5, zA + .85, FAS); } }
 // Far lake shore (photo 28): grass bank, rows of white two-story townhomes with dark windows and balconies, palms, a dock
 { const WHT = plaster(mat('#f1f0ec'), 1.3), DKW = mat('#25282d'), RF = mat('#cfcdc6');
   box(36, 160, -.2, .05, -128, -111, M.green); 
   for (let i = 0; i < 9; i++) { const x0 = 44 + i * 13.5, z0 = -126, w = 12.5 + (i % 3);
-    box(x0, x0 + w, 0, 9.5 + (i % 2) * 1.5, z0, z0 + 8, WHT); box(x0 - .3, x0 + w + .3, 9.5 + (i % 2) * 1.5, 10.1 + (i % 2) * 1.5, z0 - .3, z0 + 8.3, RF);
+    box(x0, x0 + w, 0, 9.5 + (i % 2) * 1.5, z0, z0 + 8, WHT); roofShell(x0 - .3, x0 + w + .3, z0 + 8.4, z0 - .4, 9.5 + (i % 2) * 1.5, .22, false);
     box(x0 + 1, x0 + w - 1, 1, 4, z0 + 7.9, z0 + 8.1, DKW); box(x0 + 1.5, x0 + w - 1.5, 5.6, 8.4, z0 + 7.9, z0 + 8.1, DKW); box(x0 + 1.5, x0 + w - 1.5, 5.4, 5.6, z0 + 7.9, z0 + 8.8, WHT); }
   for (let i = 0; i < 12; i++) { const px = 46 + i * 10 + (i % 3) * 2, pz = -112 - (i % 2) * 3; const tr = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 9 + (i % 3), 6), mat('#8a7a62')); tr.position.set(px, 4.7, pz); scene.add(tr);
     for (let k = 0; k < 6; k++) { const fr = new THREE.Mesh(OI, mat('#3a7a38')); fr.scale.set(3.2, .25, .7); fr.position.set(px + Math.cos(k * 1.05) * 2.4, 9.4 + (i % 3), pz + Math.sin(k * 1.05) * 2.4); fr.rotation.y = -k * 1.05; fr.rotation.z = .3; scene.add(fr); } }
@@ -425,7 +439,8 @@ box(11.2, 20.4, 9.0, 9.5, 50, 56, M.white);                                   //
 const STUC = plaster(mat('#f3e8cc'), 1.3), FAS = soffit(plaster(mat('#a85c3c'), .6));
 plaster(M.wall); plaster(M.teal); boards(M.fence);
 box(-24, -.2, 0, 19, -2, 3.6, STUC); box(-24, -.2, 0, 19, 7.3, 50, STUC); box(-24, -2.2, 0, 19, 3.6, 7.3, STUC); box(-2.2, -.2, 7.0, 19, 3.6, 7.3, STUC);   // (left neighbor, with a pocket behind Bedroom 2's recessed nook) box(20.2, 44, 0, 19, -2, 50, STUC);       // neighbor units left and right (white stucco)
-for (const [a, b] of [[-24, -.2], [20.2, 44]]) { box(a, b, 9.6, 10.1, 49.5, 52, FAS); box(a, b, 17.0, 17.6, 49.5, 52, FAS); box(a, b, 18.6, 19.2, 49.7, 50.4, STUC); }
+for (const [a, b] of [[-24, -.2], [20.2, 44]]) { box(a, b, 9.6, 10.1, 49.5, 52, FAS); box(a, b, 17.0, 17.6, 49.5, 52, FAS); }
+roofShell(-24, -.2, 50.5, -.5, 19); roofShell(20.2, 44, 50.5, -.5, 19);
 for (const [a, b] of [[-22, -2], [22, 42]]) for (const [y0, y1] of [[1, 7.4], [10, 16.8]]) box(a, b, y0, y1, 49.9, 50.05, mat('#2d3b45'));
 { const FR = mat('#1c1f24'), TEAL = mat('#5f98a0'), BL = mat('#c9c2b0');   // neighbor windows: black frames, vertical mullions, teal glass panes, half-drawn blinds
   for (const [a, b] of [[-22, -2], [22, 42]]) for (const [y0, y1] of [[1, 7.4], [10, 16.8]]) {
@@ -437,7 +452,7 @@ for (const [a, b] of [[-22, -2], [22, 42]]) for (const [y0, y1] of [[1, 7.4], [1
   for (const [a, b] of [[-23, -1.5], [21, 43]]) { for (let x = a; x + 4.6 <= b; x += 5.2) { box(x, x + 4.6, 0, 7.2, -2.1, -2.0, FR); box(x + .15, x + 2.25, .2, 7.0, -2.14, -2.1, GL); box(x + 2.35, x + 4.45, .2, 7.0, -2.14, -2.1, GL2); box(x + 2.25, x + 2.35, .2, 7.0, -2.16, -2.1, FR);
       box(x + .3, x + 4.3, 10.4, 16.4, -2.1, -2.0, FR); box(x + .45, x + 2.15, 10.55, 16.25, -2.14, -2.1, GL2); box(x + 2.45, x + 4.15, 10.55, 16.25, -2.14, -2.1, GL); }
     box(a - 1, b + 1.5, 9.55, 10.1, -2.5, -2.0, FAS); box(a - 1, b + 1.5, 16.9, 17.5, -2.5, -2.0, FAS);
-    for (let k = 0, x = a - 1; x < b + 1; k++, x += 6) box(x, x + 6, 19, 19.35 + (k * 7 % 5) * .22, -2.1, 3.0, STUC); }          // stepped roofline
+  }
   { const BLK = mat('#1b1d20'), SCR = new THREE.MeshBasicMaterial({ color: '#222629', transparent: true, opacity: .4, depthWrite: false, side: THREE.DoubleSide });
     for (let z = -15.4; z <= -2.6; z += 4.2) box(29.9, 30.1, 0, 9.5, z, z + .2, BLK); box(20.4, 30.1, 9.4, 9.6, -15.6, -15.4, BLK); box(20.4, 30.1, 9.4, 9.6, -2.8, -2.6, BLK); box(29.9, 30.1, 9.4, 9.6, -15.6, -2.6, BLK); box(20.4, 20.6, 9.4, 9.6, -15.6, -2.6, BLK);
     const pn = new THREE.Mesh(new THREE.PlaneGeometry(13, 5), SCR); pn.rotation.y = Math.PI / 2; pn.position.set(30, 6.9, -9); scene.add(pn); const pn2 = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 5), SCR); pn2.position.set(25.2, 6.9, -2.7); scene.add(pn2); } }
@@ -459,7 +474,7 @@ for (const gx of [13.1, 19.45]) { const IR = mat('#141416');
   box(gx - .05, gx + .05, .3, .5, 62.3, 65.8, IR); box(gx - .05, gx + .05, 4.9, 5.1, 62.3, 65.8, IR); box(gx - .05, gx + .05, 2.6, 2.7, 62.3, 65.8, IR);
   for (let k = 0; k <= 12; k++) { const t = k / 12, zz = 62.35 + t * 3.4, yy = 5.0 + Math.sin(t * Math.PI) * .9; box(gx - .05, gx + .05, yy, yy + .1, zz - .15, zz + .15, IR); if (k % 4 === 2) box(gx - .05, gx + .05, yy - .5, yy, zz - .05, zz + .05, IR); }   // arched scroll top
   box(gx - .06, gx + .06, 3.5, 4.2, 63.6, 64.4, IR); box(gx - .05, gx + .05, 2.6, 5.9, 63.95, 64.05, IR); box(gx - .05, gx + .05, 4.15, 4.25, 63.2, 64.8, IR); }   // center bar ties the medallion to the rails
-box(0, 16, 9.6, 10.1, 49.6, 51.7, FAS); box(0, 20, 17.2, 17.8, 49.6, 51.7, FAS); box(0, 20, TALL, TALL + .6, 49.7, 50.5, STUC); box(15.2, 16.2, 0, TALL, 49.7, 50.9, STUC);   // brown fascia bands, parapet, white pier
+box(0, 16, 9.6, 10.1, 49.6, 51.7, FAS); box(0, 20, 17.2, 17.8, 49.6, 51.7, FAS); roofShell(0, 20, 50.5, -.5, TALL); box(15.2, 16.2, 0, TALL, 49.7, 50.9, STUC);   // brown fascia bands, parapet, white pier
 // Street-side details from photo 17: limestone rocks at the base of the bougainvillea, a green utility box, a black house-number plaque on the gate pier
 { const RK = mat('#a9a392'), RK2 = mat('#8f8a7a');
   [[3.2, 66.9, .9], [4.4, 67.2, .7], [5.7, 66.9, 1.0], [7.0, 67.3, .6], [8.3, 66.95, .8], [9.5, 67.25, .65], [10.7, 66.9, .75]].forEach(([x, z, s], i) => { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s * .6, 0), i % 2 ? RK : RK2); r.position.set(x, s * .3, z); r.scale.y = .65; r.rotation.set(i, i * 2, 0); scene.add(r); });
