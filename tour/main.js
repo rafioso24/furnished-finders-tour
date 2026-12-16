@@ -1514,7 +1514,7 @@ if (BLENDER) {   // Phase 0: the house shell and collision come from Blender
   scene.add(gltf.scene);
   if (BAKE) {   // Phase 3: lightmaps baked in Blender (blender/bake.py), one per mood, on the second UV set
     const meta = await (await fetch('lightmaps/meta.json')).json(), tl = new THREE.TextureLoader(), lm = {};
-    for (const k of ['day', 'golden']) { const t = await tl.loadAsync('lightmaps/' + k + '.png'); t.flipY = false; t.channel = 1; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; lm[k] = t; }
+    for (const k of ['day', 'golden']) { const t = await tl.loadAsync('lightmaps/' + k + '.webp'); t.flipY = false; t.channel = 1; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; lm[k] = t; }
     const mats = new Set(); gltf.scene.traverse(o => { if (o.isMesh && !(o.material.transparent)) mats.add(o.material); });
     window.__bakeUpdate = k => { const m = k > .5 ? 'golden' : 'day'; for (const x of mats) { if (x.lightMap !== lm[m]) { x.lightMap = lm[m]; x.needsUpdate = true; } x.lightMapIntensity = meta[m] * BAKE_GAIN; } };
     window.__bake = { meta, lm, mats, setGain: g => { BAKE_GAIN = g; window.__bakeUpdate(MOOD.k); } };
@@ -1523,7 +1523,7 @@ if (BLENDER) {   // Phase 0: the house shell and collision come from Blender
   COL.length = 0; COL.push(...cj.rects);
   // Phase 2: CC0 models from Poly Haven replace code-built props. Model units are meters, the tour uses feet.
   const put = async (name, x, y, z, ft, ry = 0) => {
-    const g = (await gl.loadAsync('models/' + name + '.glb')).scene;
+    const g = (await gl.loadAsync('models/' + name + '.glb?v=2')).scene;
     const box = new THREE.Box3().setFromObject(g), h = box.max.y - box.min.y;
     g.scale.setScalar(ft / h); g.position.set(x, y, z); g.rotation.y = ry;
     g.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(g); g.position.y += y - b2.min.y;   // sit on the surface

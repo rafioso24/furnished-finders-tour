@@ -162,10 +162,12 @@ def bake(mood, cfg, sun, world, lamps):
     out.colorspace_settings.name = "Non-Color"
     out.pixels = px
     os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, mood + ".png")
-    out.filepath_raw = path
-    out.file_format = "PNG"
-    out.save()
+    path = os.path.join(OUT, mood + ".webp")   # webp is about 5x smaller than png for these maps
+    scn = bpy.context.scene
+    scn.render.image_settings.file_format = "WEBP"
+    scn.render.image_settings.quality = 92
+    scn.render.image_settings.color_mode = "RGB"
+    out.save_render(path, scene=scn)
     for o in targets:   # keep UVMap first for export
         o.data.uv_layers.active = o.data.uv_layers["UVMap"]
     remove_target_nodes()
