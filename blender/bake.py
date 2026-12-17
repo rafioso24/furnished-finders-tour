@@ -27,12 +27,19 @@ SAMPLES = int(os.environ.get("BAKE_SAMPLES", "48"))
 META = {}
 OUT = os.path.join(ROOT, "tour", "lightmaps")
 
-# Directions to the sun in tour coordinates (x, y up, z to street), from main.js applyMood().
+# Directions to the sun in tour coordinates (x east / kitchen side, y up, z south / front yard), from the real sun path
+# in main.js sunVec(): Miami lat 25.8 N, mid-January, day = 12:30 solar, golden hour = 16:12 solar.
 # Blender uses (x, -z, y).
+import math as _m
+def sun_vec(hour, lat=25.8, dec=-21.0):
+    phi, d, H = _m.radians(lat), _m.radians(dec), _m.radians((hour - 12) * 15)
+    el = _m.asin(_m.sin(phi) * _m.sin(d) + _m.cos(phi) * _m.cos(d) * _m.cos(H))
+    az = _m.atan2(_m.sin(H), _m.cos(H) * _m.sin(phi) - _m.tan(d) * _m.cos(phi))
+    return (-_m.sin(az) * _m.cos(el), _m.sin(el), _m.cos(az) * _m.cos(el))
 MOODS = {
-    "day":    dict(sun=(62, 85, 90),  sun_color=(1.0, 0.97, 0.92), sun_strength=4.0,
+    "day":    dict(sun=sun_vec(12.5),  sun_color=(1.0, 0.97, 0.92), sun_strength=4.0,
                    sky=(0.55, 0.72, 1.0), sky_strength=1.1, lamp=0),
-    "golden": dict(sun=(62, 24, 120), sun_color=(1.0, 0.56, 0.29), sun_strength=3.2,
+    "golden": dict(sun=sun_vec(16.2), sun_color=(1.0, 0.56, 0.29), sun_strength=3.2,
                    sky=(1.0, 0.62, 0.55), sky_strength=0.55, lamp=2500),
 }
 

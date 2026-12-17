@@ -144,6 +144,12 @@ function pillowGeo(w, h, d) { const key = [w, h, d].join(','); if (PGC.has(key))
     y *= .55 + .45 * Math.pow(1 - Math.pow(e, 2.6), .75) - .12 * c;                     // thinner toward the edges, pinched corners
     x *= 1 - .05 * c; z *= 1 - .05 * c; pos.setXYZ(i, x * w / 2, y * h / 2 * 1.5, z * d / 2); }
   g.computeVertexNormals(); PGC.set(key, g); return g; }
+// A normal bed pillow: a flat slab (wid across x, len along z, thickness t up) with softly tapered edges and corners, not an egg
+function sleepPillow(wid, len, t, m, x, y, z, ry = 0, rz = 0) { const g = new THREE.BoxGeometry(wid, t, len, 14, 4, 18), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const u = p.getX(i) / (wid / 2), v = p.getZ(i) / (len / 2), e = Math.max(Math.abs(u), Math.abs(v)), c = Math.hypot(u, v) / 1.414;
+    p.setY(i, p.getY(i) * (1 - .72 * Math.pow(e, 5)) * (1 - .25 * Math.pow(c, 6)) + (p.getY(i) > 0 ? .04 * (1 - e * e) : 0));
+    p.setX(i, p.getX(i) * (1 - .04 * v * v)); }
+  g.computeVertexNormals(); const me = new THREE.Mesh(g, m); me.position.set(x, y, z); me.rotation.set(0, ry, rz); scene.add(me); return me; }
 const pillowMesh = (w, h, d, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const me = new THREE.Mesh(pillowGeo(w, h, d), m); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); scene.add(me); return me; };
 function woodify(m) { // real wood grain from world coordinates: long fibres, growth rings, pores, per-object tone
   m.onBeforeCompile = sh => {
@@ -445,7 +451,7 @@ flat(-80, 100, 72, 84, -.01, '#6b6e73');   // street
 box(11.2, 20.4, 9.0, 9.5, 50, 56, M.white);                                   // porch overhang under the 2nd floor
 const STUC = plaster(mat('#f3e8cc'), 1.3), FAS = soffit(plaster(mat('#a85c3c'), .6));
 plaster(M.wall); plaster(M.teal); boards(M.fence);
-box(-24, -.2, 0, 19, -2, 3.6, STUC); box(-24, -.2, 0, 19, 7.3, 50, STUC); box(-24, -2.2, 0, 19, 3.6, 7.3, STUC); box(-2.2, -.2, 7.0, 19, 3.6, 7.3, STUC);   // (left neighbor, with a pocket behind Bedroom 2's recessed nook) box(20.2, 44, 0, 19, -2, 50, STUC);       // neighbor units left and right (white stucco)
+box(-24, -.2, 0, 19, -2, .3, STUC); box(-24, -.2, 0, 19, 7.3, 50, STUC); box(-24, -2.2, 0, 19, .3, 7.3, STUC); box(-2.2, -.2, 7.0, 19, .3, 7.3, STUC);   // (left neighbor, with a pocket behind Bedroom 2's recessed nook) box(20.2, 44, 0, 19, -2, 50, STUC);       // neighbor units left and right (white stucco)
 for (const [a, b] of [[-24, -.2], [20.2, 44]]) { box(a, b, 9.6, 10.1, 49.5, 52, FAS); box(a, b, 17.0, 17.6, 49.5, 52, FAS); }
 roofShell(-24, -.2, 50.5, -.5, 19); roofShell(20.2, 44, 50.5, -.5, 19);
 for (const [a, b] of [[-22, -2], [22, 42]]) for (const [y0, y1] of [[1, 7.4], [10, 16.8]]) box(a, b, y0, y1, 49.9, 50.05, mat('#2d3b45'));
@@ -633,7 +639,7 @@ box(10.5, 19.5, FL2 + 2.9, FL2 + 3.1, -.45, -.35, M.white); for (let x = 10.7; x
 box(-.2, .2, 0, 5.5, 50, 66, M.wall); box(19.8, 20.2, 0, 5.5, 50, 66, M.wall);
 
 // exterior walls (both floors)
-wall('z', 0, 0, 50, 0, TALL, 0, [{ a: 3.6, b: 7.3, y0: 0, y1: 7.0, kind: 'open' }]);   // left wall, open at Bedroom 2's recessed book nook
+wall('z', 0, 0, 50, 0, TALL, 0, [{ a: .3, b: 7.3, y0: 0, y1: 7.0, kind: 'open' }]);   // left wall, open at Bedroom 2's recessed book nook
 wall('z', 20, 0, 50, 0, TALL, 0);
 wall('x', 0, 0, 20, 0, TALL, 0, [
   { a: 5, b: 15, y0: 0, y1: 7, kind: 'win', mull: 6, high: [[5, 10.5, 7, TALL]] },      // downstairs bedroom French doors + sidelights (high: leaves the master doors open above)
@@ -681,7 +687,7 @@ box(19.8, 20.2, -SUNK.d, 0, SUNK.z0, 50.2, M.wall); box(SUNK.x0, 20, -SUNK.d, 0,
 box(15.4, 19.8, -SUNK.d + .01, -SUNK.d + .035, 39.6, 48.4, mat('#e8e2d2'));
 { const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 8.8), cloth(new THREE.MeshLambertMaterial({ map: T.persian }), 1.3)); rug.rotation.x = -Math.PI / 2; rug.position.set(17.6, -SUNK.d + .04, 44); scene.add(rug); } // blue and white Persian rug
 // stair-wall color accent: downstairs bedroom walls are teal
-box(.2, .3, 0, H1, .2, 3.6, M.teal); box(.2, .3, 0, H1, 7.3, 13.3, M.teal); box(.2, .3, 7.0, H1, 3.6, 7.3, M.teal);   // left wall, opened for the recessed book nook box(19.7, 19.8, 0, H1, .2, 13.3, M.teal); box(.3, 19.7, 0, H1, .2, .3, M.teal);
+box(.2, .3, 0, H1, 7.3, 13.3, M.teal); box(.2, .3, 7.0, H1, .3, 7.3, M.teal);   // left wall, opened for the recessed book nook box(19.7, 19.8, 0, H1, .2, 13.3, M.teal); box(.3, 19.7, 0, H1, .2, .3, M.teal);
 
 { const TL = M.teal;   // Bedroom 2 teal paint on the other three inner faces (back, right, front), leaving the French doors and the hall door open
   box(.3, 5, 0, H1, .2, .24, TL); box(15, 19.8, 0, H1, .2, .24, TL); box(5, 15, 7, H1, .2, .24, TL);
@@ -689,11 +695,11 @@ box(.2, .3, 0, H1, .2, 3.6, M.teal); box(.2, .3, 0, H1, 7.3, 13.3, M.teal); box(
   box(.3, 10.1, 0, H1, 13.26, 13.3, TL); box(12.7, 19.8, 0, H1, 13.26, 13.3, TL); box(10.1, 12.7, 6.8, H1, 13.26, 13.3, TL); }
 
 { const FRM = mat('#2a211b'), PIC = [mat('#d9c7a5'), mat('#9fb8b4'), mat('#c98f78')];   // downstairs hallway: three small framed prints and a light switch on the bath wall
-  box(9.6, 9.64, 3.9, 4.2, 17.2, 17.4, M.white); }
+  box(9.6, 9.64, 3.9, 4.2, 18.4, 18.6, M.white); }
 
 /* ---------- Interior walls ---------- */
 wall('x', 13.5, 0, 20, 0, H1, 1, [{ a: 10.1, b: 12.7, y0: 0, y1: 6.8, kind: 'open' }]);           // bedroom | bath+hall (door from the hall)
-wall('z', 9.4, 13.5, 21.7, 0, H1, 1, [{ a: 14.3, b: 16.9, y0: 0, y1: 6.8, kind: 'open' }]);        // bath | hall
+wall('z', 9.4, 13.5, 21.7, 0, H1, 1, [{ a: 15.95, b: 18.1, y0: 0, y1: 6.8, kind: 'open' }]);        // bath | hall: door moved toward the closet corner (door z 15.95 to 18.1, short wall 18.1 to 19.2)
 wall('z', 13, 13.5, 23.3, 0, H1, 1);                                                               // hall | closets; this wall comes forward into the kitchen
 wall('x', 21.7, 0, 9.4, 0, H1, 1);                                                                // bath | kitchen
 wall('x', 21.7, 13, 20, 0, H1, 1);                                                                 // closet face (doors on the kitchen side)
@@ -843,16 +849,19 @@ const fans = [];
   box(X1 - .7, X1, 1.0, 3.0, 40.5, 49.7, GD); box(XB, X1 - .7, 1.0, 3.0, 49.0, 49.7, GD);                // backs (L)
   for (const [a, b] of [[40.5, 42.5], [42.5, 44.5], [44.5, 46.5], [46.5, 49.0]]) box(X1 - 1.05, X1 - .7, 1.5, 2.85, a + .03, b - .03, G);
   for (let k = 0; k < n; k++) box(XB + k * cw + .03, XB + (k + 1) * cw - .03, 1.5, 2.85, 48.65, 49.0, G);
-  box(XA, X1, 1.0, 2.2, 40.2, 40.5, G); { const CD = 2.6, prism = (pts, y0, y1, m) => { const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, z))); const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, y1, 0); const me = new THREE.Mesh(g, m); scene.add(me); return me; };
-    prism([[XB, 46.4], [XB, 49.7], [XB - CD, 49.7]], 0, 1.0, GD);                                                   // cuddler: 45 degree wedge at the glass-side end
-    prism([[XB, 46.55], [XB, 48.98], [XB - CD + .5, 48.98]], 1.0, 1.5, G);
-    prism([[XB, 48.98], [XB, 49.7], [XB - CD, 49.7]], 1.0, 2.85, GD);
-    prism([[XB, 46.4], [XB - .25, 46.4], [XB - CD - .1, 49.7], [XB - CD + .3, 49.7]], 1.0, 2.2, G); }                   // arms: tapered end plus a short block at the cushion edge
+  { const prism = (pts, y0, y1, m) => { const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, z))); const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, y1, 0); const me = new THREE.Mesh(g, m); scene.add(me); return me; };
+    // Kevin Charles 7-seat cuddler sectional. Front-yard end (half B): a square 90 degree end with a full armrest.
+    box(XB - .55, XB, 0, 1.0, 46.4, 49.7, GD); box(XB - .55, XB, 1.0, 2.4, 46.4, 49.7, G); box(XB - .5, XB - .05, 2.4, 2.45, 46.45, 49.65, G);
+    // Kitchen/dining end (half A): a large cuddler, wider and longer than a normal seat, its end cut at an acute angle toward the room
+    const CP = [[X1, 37.3], [X1, 40.45], [XA, 40.45], [XA - 1.5, 38.5]];
+    prism(CP, 0, 1.0, GD); prism([[X1 - .7, 37.5], [X1 - .7, 40.5], [XA, 40.5], [XA - 1.3, 38.65]], 1.0, 1.5, G);
+    box(X1 - .7, X1, 1.0, 3.0, 37.3, 40.5, GD); box(X1 - 1.05, X1 - .7, 1.5, 2.85, 37.45, 40.45, G);                                    // back and back cushion
+    prism([[XA - 1.5, 38.5], [X1, 37.3], [X1, 37.62], [XA - 1.2, 38.72]], 1.0, 2.2, G); }                                                // low rolled arm along the angled edge
   pillowMesh(.7, 1.0, 1.15, OCH, X1 - 1.15, 2.0, 48.2, 0, 0, -.25); pillowMesh(.7, .95, 1.1, STR, X1 - 1.15, 2.0, 44.1, 0, 0, -.25); pillowMesh(.7, .95, 1.0, OCH, XB + .6, 2.0, 48.0, 0, .3, .0);
-  col(XA, X1, 40.2, 49.7, 3); col(XB - 2.6, X1, 46.4, 49.7, 3);
+  col(XA, X1, 40.4, 49.7, 3); col(XA - 1.5, X1, 37.3, 40.5, 3); col(XB - .55, X1, 46.4, 49.7, 3);
 }
 // Dark wood side table with a blue-and-white ceramic lamp, at the end of the sectional (stairs side)
-{ const ST = mat('#3a2518'), sx = 13.3, sz = 38.9, w = 1.5;
+{ const ST = mat('#3a2518'), sx = 13.3, sz = 36.55, w = 1.4;
   box(sx - w / 2, sx + w / 2, 2.05, 2.18, sz - w / 2, sz + w / 2, ST);                                                    // top
   box(sx - w / 2 + .1, sx + w / 2 - .1, .8, .88, sz - w / 2 + .1, sz + w / 2 - .1, ST);                                   // lower shelf
   for (const dx of [-1, 1]) for (const dz of [-1, 1]) box(sx + dx * (w / 2 - .1) - .06, sx + dx * (w / 2 - .1) + .06, 0, 2.05, sz + dz * (w / 2 - .1) - .06, sz + dz * (w / 2 - .1) + .06, ST);
@@ -1038,6 +1047,7 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
     for (let k = 0; k <= leaves; k++) box(x0 + k * w - .015, x0 + k * w + .015, 0, 6.9, 22.2, 22.27, SEAM);
     for (let k = 0; k < leaves; k += 2) box(x0 + (k + 1) * w - .17, x0 + (k + 1) * w - .06, 3.2, 3.45, 22.27, 22.35, KN); };
   bifold(17.5, 19.9, 2);                                   // pantry
+  bifold(7.4, 9.4, 2);                                     // small closet 2 ft wide, 3 ft deep (its white corner pokes into the bathroom), starts at the hall French door and runs toward the bathroom
   box(16.9, 17.5, 0, 9, 21.9, 22.2, WH);                   // 6 in wall between them
   bifold(14.0, 16.9, 4);                                   // washer / dryer
   box(13.2, 13.9, 0, 6.9, 21.9, 22.6, WH); box(13.2, 13.9, 6.9, 7.0, 21.9, 22.6, SEAM);   // slim white storage tower
@@ -1056,7 +1066,6 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
   const qt = tex(128, 128, (g, w, h) => { g.fillStyle = '#c3cfc9'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(80,100,95,.35)'; g.lineWidth = 2; for (let i = -h; i < w + h; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); } });
   qt.repeat.set(3, 2); const qm = cloth(new THREE.MeshLambertMaterial({ map: qt }));
   box(13.0, 18.3, 1.6, 1.85, 4.95, 10.05, qm); box(13.0, 13.1, .95, 1.85, 4.9, 10.1, qm); box(13.0, 18.3, .95, 1.85, 4.9, 5.0, qm); box(13.0, 18.3, .95, 1.85, 10.0, 10.1, qm);
-  for (const z of [5.95, 8.05]) { pillowMesh(1.3, .62, 2.0, fab('#f7f6f2'), 19.0, 1.95, z, 0, .04, 0); }
   box(13.2, 14.4, 1.85, 1.95, 5.1, 9.9, fab('#b9503c'));
   col(13.0, 19.8, 4.9, 10.1, 1);
   // striped bench at the foot
@@ -1068,16 +1077,13 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
   { const th = tex(64, 64, (g, w, h) => { g.fillStyle = '#2f6f7a'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8793a'; for (let y = 6; y < h; y += 16) g.fillRect(0, y, w, 5); g.fillStyle = '#efe6cf'; for (let y = 12; y < h; y += 16) g.fillRect(0, y, w, 2); });
     const tm = new THREE.Mesh(new THREE.BoxGeometry(1.9, .06, 2.0), cloth(new THREE.MeshLambertMaterial({ map: th }))); tm.position.set(18.45, 1.62, 3.0); tm.rotation.y = .25; scene.add(tm);
     const tb = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.0, 1.9), cloth(new THREE.MeshLambertMaterial({ map: th }))); tb.position.set(17.28, 1.1, 3.0); scene.add(tb);
-    pillowMesh(.5, 1.1, 1.1, fab('#e9e3d2'), 19.0, 2.2, 3.0, 0, 0, -.35);
-    for (const z of [5.95, 8.05]) { pillowMesh(.65, 1.5, 1.8, fab('#fbfaf6'), 18.75, 2.5, z, 0, .06, -.3); } }
+    for (const z of [5.95, 8.05]) { sleepPillow(1.5, 2.0, .5, fab('#fbfaf6'), 19.05, 2.3, z, .03 * (z > 7 ? -1 : 1), .5);   // two standard pillows propped on the headboard wall
+      sleepPillow(1.3, 1.9, .42, fab('#f3f0e8'), 18.15, 1.95, z, .03, .0); }                                         // and two lying flat in front of them
+    sleepPillow(1.1, 1.1, .32, fab('#e9e3d2'), 19.0, 2.15, 3.0, .4, .4); }
   // nightstand against the right wall, beside the bed, with lamp; guitar on the wall over the bed; hanging plant in the back corner
-  box(18.4, 19.9, 0, 1.9, 10.4, 12.1, WOODD); box(18.3, 20, 1.9, 2.0, 10.35, 12.15, WOODD); box(18.35, 18.4, .3, 1.6, 10.5, 12.0, mat('#3a2418')); col(18.3, 20, 10.35, 12.15, 1);
-  { const lb = new THREE.Mesh(new THREE.CylinderGeometry(.22, .18, .6, 12), new THREE.MeshLambertMaterial({ color: '#d9d4c7' })); lb.position.set(19.3, 2.35, 11.25); scene.add(lb);
-    const ls = new THREE.Mesh(new THREE.CylinderGeometry(.35, .45, .5, 16, 1, true), new THREE.MeshLambertMaterial({ color: '#f3ead2', emissive: '#e8d9b0', emissiveIntensity: .4, side: THREE.DoubleSide })); ls.position.set(19.3, 2.95, 11.25); scene.add(ls); lampReg(ls); }
-  { const gb = new THREE.Mesh(new THREE.SphereGeometry(.55, 14, 10), new THREE.MeshLambertMaterial({ color: '#b86a2e' })); gb.scale.set(.25, 1, .9); gb.position.set(19.65, 5.2, 7.5); scene.add(gb);
-    box(19.7, 19.8, 5.7, 7.0, 7.42, 7.56, mat('#5a3a21')); box(19.6, 19.8, 5.1, 5.3, 7.2, 7.8, mat('#2a1a10')); }
-  { const pot = new THREE.Mesh(new THREE.CylinderGeometry(.2, .14, .3, 10), mat('#f1eee6')); pot.position.set(19.3, 6.2, .9); scene.add(pot);
-    box(19.28, 19.32, 6.35, 9, .88, .92, mat('#888')); for (let i = 0; i < 5; i++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), mat('#3f8f46')); lf.scale.set(.5, 1.6, .6); lf.position.set(19.3 + (i - 2) * .12, 5.7 - (i % 2) * .25, .9); scene.add(lf); } }
+  box(18.4, 19.9, 0, 1.9, 10.4, 13.25, WOODD); box(18.3, 20, 1.9, 2.0, 10.35, 13.28, WOODD); box(18.35, 18.4, .3, 1.6, 10.5, 11.75, mat('#3a2418')); box(18.35, 18.4, .3, 1.6, 11.9, 13.15, mat('#3a2418')); col(18.3, 20, 10.35, 13.28, 1);   // nightstand widened toward the kitchen wall (to the wall at z 13.3), two drawers
+  { const lb = new THREE.Mesh(new THREE.CylinderGeometry(.22, .18, .6, 12), new THREE.MeshLambertMaterial({ color: '#d9d4c7' })); lb.position.set(19.3, 2.35, 11.8); scene.add(lb);
+    const ls = new THREE.Mesh(new THREE.CylinderGeometry(.35, .45, .5, 16, 1, true), new THREE.MeshLambertMaterial({ color: '#f3ead2', emissive: '#e8d9b0', emissiveIntensity: .4, side: THREE.DoubleSide })); ls.position.set(19.3, 2.95, 11.8); scene.add(ls); lampReg(ls); }
   // closet on the left wall: two pairs of white 2-panel bifold doors in a white frame
   box(.2, .35, 0, 7.1, 7.4, 13.3, WH); box(.2, .4, 6.9, 7.2, 7.4, 13.3, WH);
   for (let k = 0; k < 4; k++) { const z0 = 7.6 + k * 1.4; box(.3, .42, .1, 6.8, z0 + .02, z0 + 1.38, WH); louverLeaf('+x', .42, z0 + .02, z0 + 1.38, .12, 6.78); }
@@ -1089,17 +1095,24 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
   col(.2, 1.2, 7.4, 13.3, 1);
   // recessed book nook (the old closet space): opening flush with the closet doors, 2 ft deep into the wall; window-seat storage bench, shelves with books, plush toy
   { const TEAL2 = plaster(mat('#a3cfca')), NW = plaster(mat('#e8efe9'));
-    box(-2.05, -2.0, 0, 7.0, 3.6, 7.3, TEAL2);                                                 // back of the recess
-    box(-2.0, .2, 0, .02, 3.6, 7.3, mat('#d9d3c6'));                                          // recess floor
-    box(-2.0, .2, 6.98, 7.0, 3.6, 7.3, WH);                                                    // recess ceiling
-    box(-2.0, .2, 0, 7.0, 3.55, 3.6, NW); box(-2.0, .2, 0, 7.0, 7.3, 7.35, NW);                // recess side walls
-    box(.2, .46, 0, 7.1, 3.35, 3.6, WH); box(.2, .46, 0, 7.1, 7.3, 7.55, WH); box(.2, .46, 6.9, 7.2, 3.35, 7.55, WH);   // white trim frame, same plane as the closet doors
-    box(-1.95, 0.12, 0, 1.55, 3.6, 7.3, WH); box(-1.95, .16, 1.55, 1.8, 3.6, 7.3, mat('#efece4'));   // storage bench + cushion
-    for (const z of [4.8, 6.0]) box(.12, .16, .3, 1.3, z - .5, z + .5, mat('#d9d5c8'));          // drawer fronts
-    box(-1.9, -1.1, 1.8, 2.7, 3.9, 4.9, BEI); { const BR = mat('#d9b9a0'), BD = mat('#a8825f'); const mk = (r, c, x, y, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), c); m.position.set(x, y, z); scene.add(m); };   // teddy bear: body, head, ears, snout, arms
+    box(-2.05, -2.0, 0, 7.0, .3, 7.3, TEAL2);                                                 // back of the recess
+    box(-2.0, .2, 0, .02, .3, 7.3, mat('#d9d3c6'));                                          // recess floor
+    box(-2.0, .2, 6.98, 7.0, .3, 7.3, WH);                                                    // recess ceiling
+    box(-2.0, .2, 0, 7.0, .25, .3, NW); box(-2.0, .2, 0, 7.0, 7.3, 7.35, NW);                // recess side walls
+    box(.2, .46, 0, 7.1, 7.3, 7.55, WH); box(.2, .46, 6.9, 7.2, .3, 7.55, WH);   // white trim frame, same plane as the closet doors
+    // four white cubbies under the nook, each 1.75 ft wide: a flat-front drawer on top, open storage below, no hardware
+    { const CW = 7.0 / 4, CUB = mat('#f6f4ee'), INN = mat('#e6e2d8');
+      box(-1.95, 0.12, 0, .08, .3, 7.3, WH); box(-1.95, 0.12, 1.5, 1.55, .3, 7.3, WH);                // base plinth and top panel
+      for (let k = 0; k <= 4; k++) box(-1.95, .12, .08, 1.5, .3 + k * CW - .04, .3 + k * CW + .04, CUB);    // dividers
+      box(-1.95, -1.9, .08, 1.5, .3, 7.3, INN);                                                       // back panel
+      for (let k = 0; k < 4; k++) { const z0 = .3 + k * CW + .04, z1 = .3 + (k + 1) * CW - .04;
+        box(.04, .16, 1.0, 1.5, z0, z1, CUB); box(.12, .16, 1.0, 1.015, z0, z1, mat('#d9d5c8'));   // drawer front, hairline shadow gap, no pull
+        box(-1.9, .12, .08, .98, z0, z1, k % 2 ? INN : mat('#efece6')); box(-1.9, .0, .08, 1.0, z0 + .02, z0 + .04, mat('#d9d5c8')); }
+      box(-1.95, .16, 1.55, 1.8, .3, 7.3, mat('#efece4')); }                                          // seat cushion across the full width
+    box(-1.9, -1.1, 1.8, 2.7, 3.9, 4.9, BEI); box(-1.9, -1.1, 1.8, 2.7, 1.2, 2.2, BEI); { const BR = mat('#d9b9a0'), BD = mat('#a8825f'); const mk = (r, c, x, y, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), c); m.position.set(x, y, z); scene.add(m); };   // teddy bear: body, head, ears, snout, arms
       mk(.28, BR, -1.2, 2.1, 6.2); mk(.2, BR, -1.2, 2.55, 6.2); mk(.08, BD, -1.2, 2.72, 6.02); mk(.08, BD, -1.2, 2.72, 6.38); mk(.09, BD, -1.02, 2.5, 6.2); mk(.07, BD, -1.1, 2.1, 5.95); mk(.07, BD, -1.1, 2.1, 6.45); mk(.1, BR, -1.05, 1.9, 6.05); mk(.1, BR, -1.05, 1.9, 6.35); }
-    for (const y of [4.4, 5.7]) { box(-2.0, -1.45, y, y + .1, 3.7, 7.2, WH); for (let z = 3.9; z < 6.9; z += .5) box(-1.9, -1.55, y + .1, y + .5 + (z * 7 % 3) * .08, z, z + .22, mat(['#b9503c', '#3d6ea8', '#d9b24a', '#4f7a5c'][Math.floor(z * 3) % 4])); }
-    col(.2, .5, 3.5, 7.4, 1); }
+    for (const y of [4.4, 5.7]) { box(-2.0, -1.45, y, y + .1, .4, 7.2, WH); for (let z = .6; z < 6.9; z += .5) box(-1.9, -1.55, y + .1, y + .5 + (z * 7 % 3) * .08, z, z + .22, mat(['#b9503c', '#3d6ea8', '#d9b24a', '#4f7a5c'][Math.floor(z * 3) % 4])); }
+    col(.2, .5, .3, 7.4, 1); }
   // photo 12 clutter near the closet: a cardboard box (the black floor fan was removed on request)
   { box(.6, 2.0, 0, 1.1, 11.3, 12.5, mat('#b99a6a')); box(.6, 2.0, 1.1, 1.15, 11.3, 12.5, mat('#a8895a')); }
   // map on the back wall left of the French doors, play table with kids chairs
@@ -1118,10 +1131,34 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
     for (const x of [3.35, 11.5]) box(x, x + .15, .045, .055, 4.45, 10.35, mat('#e8dcc0'));
     box(3.5, 11.5, .04, .05, 4.4, 10.4, mat('#a68a5b')); }
   // leather armchair to the left of the bed (toward the backyard), in the back-right corner
+  // master French doors: muntin grid on the two fixed panes and on both open leaves (3 across, 6 down on the panes)
+  { const Y = FL2 + .2, x0 = 10.5, pw = 2.25, W = M.white;
+    for (const k of [0, 3]) { const a = x0 + k * pw, b = a + pw; for (let i = 1; i < 3; i++) { const x = a + pw * i / 3; box(x - .025, x + .025, Y + .65, Y + 6.4, -.05, .07, W); }
+      for (let j = 1; j < 6; j++) { const y = Y + .65 + 5.75 * j / 6; box(a + .04, b - .04, y - .025, y + .025, -.05, .07, W); } }
+    for (const [hx, d] of [[x0 + pw, 1], [x0 + 3 * pw, -1]]) { const lx0 = d > 0 ? hx + .1 : hx - .22, lx1 = lx0 + .12, z0 = .3, z1 = 2.5;
+      box(lx0 + .02, lx1 - .02, Y + .5, Y + 6.7, (z0 + z1) / 2 - .025, (z0 + z1) / 2 + .025, W);
+      for (let j = 1; j < 6; j++) { const y = Y + .5 + 6.2 * j / 6; if (Math.abs(y - (Y + 3.42)) > .12) box(lx0 + .02, lx1 - .02, y - .025, y + .025, z0 + .2, z1 - .2, W); } } }
   { const LE = mat('#7d3f26'), LE2 = mat('#93502f');
     box(17.2, 19.8, 0, 1.2, 1.7, 4.3, LE); box(17.35, 19.5, 1.2, 1.55, 1.85, 4.15, LE2); box(19.2, 19.8, 1.2, 3.3, 1.7, 4.3, LE); box(19.1, 19.2, 1.5, 3.0, 1.9, 4.1, LE2);
     box(17.2, 19.8, 1.2, 2.2, 1.7, 2.1, LE); box(17.2, 19.8, 1.2, 2.2, 3.9, 4.3, LE); box(17.15, 19.85, 2.2, 2.3, 1.65, 2.15, LE2); box(17.15, 19.85, 2.2, 2.3, 3.85, 4.35, LE2);
     for (const z of [1.9, 4.1]) { box(17.3, 17.45, 0, .2, z - .1, z + .1, mat('#3a2418')); box(19.5, 19.65, 0, .2, z - .1, z + .1, mat('#3a2418')); } col(17.1, 19.9, 1.6, 4.4, 1); }
+  // Queen bedroom French doors (back wall, 10 ft opening): two wide fixed panels at the ends, the middle two doors held open into the room.
+  // White frames with a muntin grid on every pane. The doorway between the open leaves is a walk-through (see shell.json colliders and surfaces()).
+  { const W = M.white, BRS = mat('#c9a14a'), GL = new THREE.MeshLambertMaterial({ color: '#dff0ff', transparent: true, opacity: .2, depthWrite: false });
+    box(4.9, 5.1, 0, 7.05, -.12, .14, W); box(14.9, 15.1, 0, 7.05, -.12, .14, W); box(4.9, 15.1, 6.85, 7.05, -.12, .14, W);            // jambs and head
+    for (const [a, b] of [[5, 8], [12, 15]]) {                                                                                        // fixed panels, 3 ft wide
+      box(a, a + .1, 0, 6.85, -.08, .1, W); box(b - .1, b, 0, 6.85, -.08, .1, W); box(a, b, 0, .14, -.08, .1, W); box(a, b, 6.7, 6.85, -.08, .1, W);
+      for (let i = 1; i < 3; i++) { const x = a + (b - a) * i / 3; box(x - .025, x + .025, .14, 6.7, -.05, .07, W); }
+      for (let j = 1; j < 6; j++) { const y = .14 + (6.7 - .14) * j / 6; box(a, b, y - .025, y + .025, -.05, .07, W); } }
+    box(7.95, 8.1, 0, 6.85, -.08, .1, W); box(11.9, 12.05, 0, 6.85, -.08, .1, W);                                                    // hinge-side jambs of the open doors
+    for (const [hx, d] of [[8.0, 1], [12.0, -1]]) {                                                                                   // each leaf swung 90 degrees into the room, 2 ft wide
+      const x0 = d > 0 ? hx + .02 : hx - .14, x1 = x0 + .12, z0 = .35, z1 = 2.35;
+      box(x0, x1, 0, 6.8, z0, z0 + .16, W); box(x0, x1, 0, 6.8, z1 - .16, z1, W); box(x0, x1, 0, .5, z0, z1, W); box(x0, x1, 6.4, 6.8, z0, z1, W);
+      box(x0 + .03, x1 - .03, .5, 6.4, z0 + .16, z1 - .16, GL);
+      box(x0 + .02, x1 - .02, .5, 6.4, (z0 + z1) / 2 - .025, (z0 + z1) / 2 + .025, W);
+      for (let j = 1; j < 6; j++) { const y = .5 + 5.9 * j / 6; box(x0 + .02, x1 - .02, y - .025, y + .025, z0 + .16, z1 - .16, W); }
+      const kx = d > 0 ? x1 : x0; box(kx - .02 + d * .02, kx + .02 + d * .06, 3.0, 3.1, z1 - .3, z1 - .2, BRS);
+      col(x0 - .05, x1 + .05, z0, z1, 1); } }
   // roller shades on the French doors
   box(5.1, 14.9, 6.5, 7.0, .2, .3, mat('#eeebe2')); box(5.1, 14.9, 6.45, 6.5, .2, .32, mat('#d9d4c6'));   // shades rolled up at the top so the backyard shows
   // modern ceiling fan: brushed hub with light drum, three dark blades
@@ -1141,16 +1178,16 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
   { const PG = plaster(mat('#dcdedd')); box(.2, .24, 3.7, H1, 13.7, 21.5, PG); box(.2, 9.2, 3.7, H1, 13.7, 13.74, PG); }   // pale grey paint above the tile (photo 14)
   const __sh0 = scene.children.length;   // shower stall: built facing the old corner, then turned 180 degrees onto the back wall next to the toilet
   { const ST = mat('#d3c7a8'), MB = ['#6e6552', '#a89c84', '#cfc6b0', '#4d4638'].map(c => mat(c)), SG = mat('#9c8e70'), SS = mat('#b8bcc0');   // shower stall (photo 16): beige tile walls, mosaic band, rain head + hand shower, corner shelves with bottles
-    box(5.9, 9.2, 0, 7.2, 21.44, 21.5, ST); box(9.14, 9.2, 0, 7.2, 17.8, 21.5, ST);
-    for (let y = 1.2; y < 7; y += 1.2) { box(5.9, 9.2, y - .015, y + .015, 21.42, 21.45, SG); box(9.12, 9.15, y - .015, y + .015, 17.8, 21.5, SG); }
-    for (let i = 0; i < 33; i++) box(5.9 + i * .1, 6.0 + i * .1, 4.5, 4.65, 21.41, 21.45, MB[i * 3 % 4]); for (let i = 0; i < 37; i++) box(9.11, 9.15, 4.5, 4.65, 17.8 + i * .1, 17.9 + i * .1, MB[i * 5 % 4]);
+    box(5.9, 9.2, 0, 7.2, 21.44, 21.5, ST); box(9.14, 9.2, 0, 7.2, 19.5, 21.5, ST);
+    for (let y = 1.2; y < 7; y += 1.2) { box(5.9, 9.2, y - .015, y + .015, 21.42, 21.45, SG); box(9.12, 9.15, y - .015, y + .015, 19.5, 21.5, SG); }
+    for (let i = 0; i < 33; i++) box(5.9 + i * .1, 6.0 + i * .1, 4.5, 4.65, 21.41, 21.45, MB[i * 3 % 4]); for (let i = 0; i < 20; i++) box(9.11, 9.15, 4.5, 4.65, 19.5 + i * .1, 19.6 + i * .1, MB[i * 5 % 4]);
     box(7.45, 7.55, 6.0, 6.9, 21.3, 21.4, SS); { const hd = new THREE.Mesh(new THREE.BoxGeometry(.5, .05, .5), SS); hd.position.set(7.5, 6.9, 20.9); scene.add(hd); } box(7.45, 7.55, 6.85, 6.95, 20.9, 21.4, SS);
     box(6.4, 6.8, 4.2, 4.3, 21.3, 21.42, SS); box(6.5, 6.55, 3.0, 4.2, 21.34, 21.38, SS);
     box(8.6, 9.15, 3.9, 3.98, 20.4, 21.1, mat('#f4f1e8')); box(8.9, 9.1, 3.98, 4.8, 20.55, 20.75, mat('#1c1c20')); box(8.9, 9.1, 3.98, 4.5, 20.8, 21.0, mat('#e3b53a'));
     box(8.6, 9.15, 2.5, 2.58, 20.4, 21.1, mat('#f4f1e8')); box(8.85, 9.1, 2.58, 3.5, 20.6, 20.85, mat('#1c1c20')); box(8.85, 9.1, 2.58, 3.3, 20.9, 21.05, mat('#f1ecf0')); }
   xformFrom(__sh0, new THREE.Matrix4().makeTranslation(13.7, 0, 35.2).multiply(new THREE.Matrix4().makeRotationY(Math.PI)));
-  { const PW = plaster(mat('#dcdedd')); box(4.2, 4.5, 0, 7.2, 13.5, 17.4, PW); box(4.5, 7.9, 7.2, 7.3, 13.5, 17.4, PW); col(4.2, 7.9, 13.5, 17.5, 1); }   // divider wall between the toilet and the shower, tile skin faces the shower
-  box(9.14, 9.2, 0, 3.6, 16.9, 17.8, TB);                                                   // beside the door
+  { const PW = plaster(mat('#dcdedd')); box(4.2, 4.5, 0, 7.2, 13.5, 15.7, PW); box(4.5, 7.9, 7.2, 7.3, 13.5, 15.7, PW); col(4.2, 7.9, 13.5, 15.8, 1); box(7.7, 7.95, 0, .45, 13.7, 15.7, mat('#d3c7a8')); }   // the shower now sits right of the door, entrance curb (footer) at x 7.7 to 7.95   // divider wall between the toilet and the shower, tile skin faces the shower
+  box(9.14, 9.2, 0, 3.6, 18.1, 19.2, TB);                                                   // the short wall beside the door, ends at the closet corner
   furn(3, 15, 1.4, 2, 1.4, M.white);                                                                 // toilet
   box(2.3, 3.7, 1.4, 2.5, 13.9, 14.5, M.white); box(2.1, 3.9, 2.5, 2.62, 13.8, 14.55, M.white);     // tank + lid
   for (const y of [4.6, 5.7]) box(1.6, 4.4, y, y + .14, 13.7, 14.3, SHF);                           // two floating wood shelves
@@ -1158,26 +1195,27 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
     for (const x of [2.8, 3.3]) { const j = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .3, 10), mat('#ddd')); j.position.set(x, 4.9, 14.0); scene.add(j); }
     box(2.2, 2.6, 5.84, 6.1, 13.85, 14.2, mat('#2f2f33')); box(3.4, 3.9, 5.84, 6.0, 13.85, 14.2, mat('#f4f1e8')); }
   // vanity: navy cabinet, white top and basin, mosaic strip, ornate bronze frame mirror, faucet
-  furn(4.7, 20.9, 8.8, 1.7, 2.9, mat('#232a39')); box(.2, 9.2, 2.9, 3.05, 20.0, 21.6, mat('#f4f3ef'));
+  furn(3.85, 20.9, 7.1, 1.7, 2.9, mat('#232a39')); box(.2, 7.4, 2.9, 3.05, 20.0, 21.6, mat('#f4f3ef'));   // vanity ends at the closet corner (x 7.4)
+  { const PWc = plaster(mat('#f4f2ec')); box(7.4, 9.2, 0, H1, 19.2, 21.5, PWc); col(7.4, 9.2, 19.2, 21.7, 1); }   // white corner of the 2 ft x 3 ft closet that opens to the kitchen
   box(1.5, 3.1, 3.05, 3.08, 20.35, 21.2, mat('#e4e2dc')); box(2.1, 2.2, 3.05, 3.5, 21.28, 21.38, CH); box(2.1, 2.4, 3.45, 3.5, 21.1, 21.38, CH);
-  box(.2, 9.2, 3.05, 3.5, 21.45, 21.5, mat('#8f8574'));
+  box(.2, 7.4, 3.05, 3.5, 21.45, 21.5, mat('#8f8574'));
   { const mt = tex(2048, 104, (g, w, h) => { const C = ['#6e6552', '#a89c84', '#cfc6b0', '#4d4638', '#8c8470', '#e0d8c4'], cw = w / 88, ch = h / 3; g.fillStyle = '#7d7566'; g.fillRect(0, 0, w, h);   // mosaic strip: small mixed glass tiles in 3 rows, grout between
       for (let i = 0; i < 88; i++) for (let r = 0; r < 3; r++) { const gr = g.createLinearGradient(i * cw, r * ch, (i + 1) * cw, (r + 1) * ch); const c = C[(i * 7 + r * 3 + (i % 3)) % 6]; gr.addColorStop(0, c); gr.addColorStop(1, C[(i * 5 + r) % 6]); g.fillStyle = gr; g.fillRect(i * cw + 1.5, r * ch + 1.5, cw - 3, ch - 3); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(i * cw + 2, r * ch + 2, cw - 4, 2); } });
-    mt.colorSpace = THREE.SRGBColorSpace; mt.anisotropy = 8; const mp = new THREE.Mesh(new THREE.PlaneGeometry(9.0, .45), new THREE.MeshLambertMaterial({ map: mt })); mp.position.set(4.7, 3.275, 21.425); mp.rotation.y = Math.PI; scene.add(mp); }
+    mt.colorSpace = THREE.SRGBColorSpace; mt.anisotropy = 8; const mp = new THREE.Mesh(new THREE.PlaneGeometry(7.2, .45), new THREE.MeshLambertMaterial({ map: mt })); mp.position.set(3.8, 3.275, 21.425); mp.rotation.y = Math.PI; scene.add(mp); }
   { const BZ = mat('#7a5a2c'), BZ2 = mat('#a07c3e');   // ornate bronze frame: gilt inner lip and carved corner blocks
     box(1.05, 5.35, 4.4, 4.5, 21.36, 21.4, BZ2); box(1.05, 5.35, 6.9, 7.0, 21.36, 21.4, BZ2); box(1.0, 1.1, 4.4, 7.0, 21.36, 21.4, BZ2); box(5.3, 5.4, 4.4, 7.0, 21.36, 21.4, BZ2);
     for (const [x, y] of [[.8, 4.2], [5.3, 4.2], [.8, 6.7], [5.3, 6.7]]) box(x, x + .3, y, y + .5, 21.35, 21.42, BZ); }
   box(.8, 5.6, 4.2, 7.2, 21.42, 21.5, mat('#5b3d22')); box(1.05, 5.35, 4.45, 6.95, 21.38, 21.42, mat('#aebcc1'));
-  for (let i = 0; i < 11; i++) box(1.1 + i * .8, 1.45 + i * .8, 1.2 + (i % 2) * .8, 2.7 - (i % 2) * .8, 19.98, 20.0, mat('#3a4150'));
+  for (let i = 0; i < 8; i++) box(1.1 + i * .8, 1.45 + i * .8, 1.2 + (i % 2) * .8, 2.7 - (i % 2) * .8, 19.98, 20.0, mat('#3a4150'));
   // shower curtain: white with a grey band at the bottom, rod, towel bar
-  const __cu0 = scene.children.length; box(5.82, 5.88, 6.8, 6.9, 17.8, 21.6, CH); box(5.78, 5.92, .5, 1.9, 17.8, 21.6, mat('#aab6bd'));
+  const __cu0 = scene.children.length; box(5.82, 5.88, 6.8, 6.9, 19.5, 21.6, CH); box(5.78, 5.92, .5, 1.9, 19.5, 21.6, mat('#aab6bd'));
   xformFrom(__cu0, new THREE.Matrix4().makeTranslation(13.7, 0, 35.2).multiply(new THREE.Matrix4().makeRotationY(Math.PI)));
   box(.2, .35, 4.2, 4.3, 16, 17.6, CH); box(.22, .3, 2.6, 4.2, 16.2, 17.4, mat('#a9c9cf'));
   { const SSL = mat('#b8bcc0');   // photo 14/15 accessories: toilet paper holder + roll, folding step stool, nickel towel ring with a blue hand towel, toilet seat ring and bowl shadow
     box(3.85, 4.15, 2.2, 2.26, 13.76, 13.95, SSL); { const tp = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .35, 14), mat('#f7f6f1')); tp.rotation.z = Math.PI / 2; tp.position.set(4.0, 2.3, 13.95); scene.add(tp); }
     box(6.0, 6.7, 0, .12, 18.6, 19.3, mat('#4b4d52')); box(6.0, 6.7, .12, .55, 18.6, 18.75, mat('#7b7e84')); box(6.0, 6.7, .55, .65, 18.6, 19.3, mat('#9a9da3'));
-    { const rg = new THREE.Mesh(new THREE.TorusGeometry(.28, .03, 8, 20), SSL); rg.rotation.y = Math.PI / 2; rg.position.set(9.1, 3.6, 17.35); scene.add(rg); }
-    box(9.0, 9.12, 2.0, 3.6, 17.1, 17.6, mat('#a9c9cf')); box(9.0, 9.12, 1.9, 2.2, 17.15, 17.55, mat('#9bbcc3'));
+    { const rg = new THREE.Mesh(new THREE.TorusGeometry(.28, .03, 8, 20), SSL); rg.rotation.y = Math.PI / 2; rg.position.set(9.1, 3.6, 18.65); scene.add(rg); }
+    box(9.0, 9.12, 2.0, 3.6, 18.4, 18.9, mat('#a9c9cf')); box(9.0, 9.12, 1.9, 2.2, 18.45, 18.85, mat('#9bbcc3'));
     { const sr = new THREE.Mesh(new THREE.TorusGeometry(.55, .06, 8, 24), fab('#fbfaf6')); sr.rotation.x = Math.PI / 2; sr.position.set(3, 1.45, 15); scene.add(sr); } }
   { const dsk = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, .02, 18), new THREE.MeshBasicMaterial({ color: '#fffbe8' })); dsk.position.set(4.5, H1 - .03, 17.5); scene.add(dsk); }   // recessed light
 }
@@ -1361,7 +1399,7 @@ const SPOTS = [
   { id: 'kitchen', name: 'Kitchen', grp: 'Downstairs', at: [10.5, 31, Math.PI / 2 + .35, 1], photos: [5, 6] },
   { id: 'dining', name: 'Dining', grp: 'Downstairs', at: [14.5, 33, 1.25, 1], photos: [7] },
   { id: 'bed1', name: 'Bedroom 2 · queen', grp: 'Downstairs', at: [9, 11, -.5, 1], photos: [12, 13] },
-  { id: 'bath1', name: 'Bathroom 2', grp: 'Downstairs', at: [8, 15.5, Math.PI - .35, 1], photos: [14, 15, 16] },
+  { id: 'bath1', name: 'Bathroom 2', grp: 'Downstairs', at: [7.6, 18.4, Math.PI - .35, 1], photos: [14, 15, 16] },
   { id: 'landing', name: 'Upstairs landing', grp: 'Upstairs', at: [18, 33, .0, 2], photos: [8] },
   { id: 'loft', name: 'Locked loft door', grp: 'Upstairs', at: [17.5, 28.2, Math.PI / 2, 2], photos: [] },
   { id: 'master', name: 'Master bedroom · king', grp: 'Upstairs', at: [15.5, 19, -.15, 2], photos: [2, 3, 4] },
@@ -1387,7 +1425,8 @@ const UP = Object.values(ROOMS).filter(r => r.lvl === 2);
 function surfaces(x, z) { // every floor height the player could stand on at (x,z)
   const out = [];
   if (z >= 50.5 && z < 104 && x > -30 && x < 50) out.push(0);
-  if (COMM.walk(x, z)) out.push(0);                                              // Pool & Clubhouse compound                       // outdoors: front yard, sidewalk, street
+  if (x > .4 && x < 19.6 && z > -14.2 && z <= .4) out.push(0);                    // back yard, reached through the open queen-bedroom doors
+  if (COMM.walk(x, z)) { out.push(0); const cu = COMM.up(x, z); if (cu !== null) out.push(cu); }                                              // Pool & Clubhouse compound                       // outdoors: front yard, sidewalk, street
   const sunk = x >= SUNK.x0 && z >= SUNK.z0;
   if (x > .4 && x < 19.6 && z > .4 && z < 49.8 && !(x > AX0 && z > 37.5 && z < 46)) out.push(sunk ? -SUNK.d : 0);
   for (const r of UP) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) { out.push(FL2); break; }
@@ -1402,18 +1441,26 @@ function blocked(x, z, y) {
   for (const r of COL) { if (!(r.y0 < y + 5.2 && r.y1 > y + .9)) continue; const cx = Math.max(r.x0, Math.min(x, r.x1)), cz = Math.max(r.z0, Math.min(z, r.z1)); if ((x - cx) ** 2 + (z - cz) ** 2 < RAD * RAD) return true; }
   return false;
 }
-function tryMove(nx, nz) { const y = pickY(nx, nz, me.y); if (y === null || blocked(nx, nz, y)) return false; me.x = nx; me.z = nz; me.y = y; return true; }
+function pen(x, z, y) { let m = 0; for (const r of COL) { if (!(r.y0 < y + 5.2 && r.y1 > y + .9)) continue; const cx = Math.max(r.x0, Math.min(x, r.x1)), cz = Math.max(r.z0, Math.min(z, r.z1)); const d = Math.hypot(x - cx, z - cz); if (d < RAD) m = Math.max(m, RAD - d); } return m; }
+function tryMove(nx, nz) { const y = pickY(nx, nz, me.y); if (y === null) return false;
+  if (blocked(nx, nz, y)) { if (!blocked(me.x, me.z, me.y) || pen(nx, nz, y) >= pen(me.x, me.z, me.y) - 1e-4) return false; }   // already inside something: any move that backs out is allowed
+  me.x = nx; me.z = nz; me.y = y; return true; }
+// Never leave the player trapped: find the nearest spot with room to stand (rings out to 6 ft), else the nearest hotspot node
+function unstick() { for (let r = .25; r <= 6; r += .25) for (let a = 0; a < 24; a++) { const x = me.x + r * Math.cos(a * Math.PI / 12), z = me.z + r * Math.sin(a * Math.PI / 12), y = pickY(x, z, me.y); if (y !== null && !blocked(x, z, y)) { me.x = x; me.z = z; me.y = y; return true; } }
+  const n = nearestNode(); if (n) { [me.x, me.z, me.y] = NODES[n]; return true; } return false; }
+let stuckT = 0, toastT = 0;
+function toast(msg) { let d = document.getElementById('toast'); if (!d) { d = document.createElement('div'); d.id = 'toast'; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:rgba(30,28,26,.88);color:#fff;padding:9px 16px;border-radius:20px;font:500 14px system-ui,sans-serif;z-index:30;pointer-events:none;transition:opacity .3s'; document.body.append(d); } d.textContent = msg; d.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => d.style.opacity = 0, 2600); }
 function place() {
   me.lvl = me.y > 9.5 ? 2 : 1;
   camera.position.set(me.x, me.y + EYE, me.z);
   camera.rotation.set(me.pitch, me.yaw, 0);
   lamp.position.set(me.x, me.y + 7, me.z);
 }
-function teleport(s) { glide = null; const [x, z, yaw, l] = s.at; Object.assign(me, { x, z, yaw, pitch: 0, y: l === 2 ? FL2 : 0 }); const py = pickY(x, z, me.y); if (py !== null) me.y = py; place(); updateWhere(); }
+function teleport(s) { glide = null; const [x, z, yaw, l] = s.at; Object.assign(me, { x, z, yaw, pitch: 0, y: l === 2 ? FL2 : l === 3 ? 10.3 : 0 }); const py = pickY(x, z, me.y); if (py !== null) me.y = py; place(); updateWhere(); }
 function updateWhere() {
   let name = 'Outside';
   const up = me.y > 9.5;
-  if (me.y > .8 && me.y < 9.5) { name = 'Stairs'; cur = 'living'; }
+  if (me.y > .8 && me.y < 9.5 && !COMM.walk(me.x, me.z)) { name = 'Stairs'; cur = 'living'; }
   else if (up && me.z > 35 && me.x >= BX0) { name = LABEL.hall2; cur = 'landing'; }
   else for (const [id, x0, x1, z0, z1, l] of REGIONS) if (me.x >= x0 && me.x <= x1 && me.z >= z0 && me.z <= z1 && (!l || l === (up ? 2 : 1))) { name = LABEL[id]; cur = SPOT_OF[id]; break; }
   document.getElementById('where').textContent = name + (up && name !== 'Outside' ? ' · upstairs' : '');
@@ -1422,7 +1469,8 @@ let cur = 'living';
 
 /* ---------- Input ---------- */
 const keys = new Set(); const padk = new Set();
-addEventListener('keydown', e => { keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); hideHelp(); });
+addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !flight && !fly) { glide = null; if (unstick()) toast('Moved to the nearest free spot'); }   // R: unstick
+  keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); hideHelp(); });
 addEventListener('keyup', e => keys.delete(e.code));
 let drag = null;
 const cv = renderer.domElement;
@@ -1441,7 +1489,7 @@ const NODES = {
   st: [10, 84, 0], wk: [16.2, 63, 0], dr: [18.1, 53, 0], en: [17.8, 47.8, -SUNK.d], e2: [16.25, 47.3, -SUNK.d],
   sk: [16.1, 42.5, -SUNK.d], sn: [16.1, 37.2, -SUNK.d], sb: [18.4, 36.8, yA(36.8)], s1: [18.4, 41, yA(41)], s2: [18.4, 45, yA(45)], ld: [17, 48, 7.5],
   f1: [15.3, 45, yB(45)], f2: [15.3, 42.8, yB(42.8)], br: [15.3, 38, FL2], h2: [17.5, 31, FL2],
-  lv: [9, 44, 0], dn: [11, 32, 0], kt: [11, 25.5, 0], h1: [11.2, 16.3, 0], bd: [11.4, 11.6, 0], b2: [4.6, 11, 0], b3: [4.6, 3, 0], ba: [6.5, 15.6, 0],
+  lv: [9, 44, 0], dn: [11, 32, 0], kt: [11, 25.5, 0], h1: [11.2, 16.3, 0], bd: [11.4, 11.6, 0], b2: [4.6, 11, 0], b3: [4.6, 3, 0], ba: [6.5, 18.3, 0],
   yd: [13.1, -6, 0], by: [13.1, -12, 0], by2: [13.1, -22, 0], by3: [24, -30, 0], by4: [3, -20, 0],
   st2: [16, 76, 0], pr: [14.5, 57, 0], yf: [6, 58, 0], yv: [13.5, 55.5, 0], dv: [19, 68.6, 0], lw: [4.2, 41, 0], lvg: [3.05, 45.2, 0], lvf: [3.05, 48.0, 0], dd: [8, 31, 0], kd: [15.85, 33.4, 0], kf: [15.85, 26, 0], b6: [15, 11.8, 0], nk: [8, 5, 0],
   h3: [17.5, 25.5, FL2], lf: [16.3, 28.3, FL2], ml: [11, 13.5, FL2], m3: [11.2, 9.5, FL2],
@@ -1463,17 +1511,22 @@ const COMM = await (async () => {
     o.material = L; o.castShadow = false; o.receiveShadow = false; });
   scene.add(gltf.scene);
   for (const [x0, x1, z0, z1] of data.cols) COL.push({ x0, x1, z0, z1, y0: -1, y1: 99 });
+  for (const [x0, x1, z0, z1] of data.cols2 || []) COL.push({ x0, x1, z0, z1, y0: 10.2, y1: 20 });                    // 2nd-floor furniture (billiards room)
+  for (const [x0, x1, z0, z1, y0, y1] of data.colsy || []) COL.push({ x0, x1, z0, z1, y0, y1 });                       // lobby stairs, seen from the ground floor only
   for (const [x, z, h, lean] of data.palms) palm(x, z, h, lean);
   const [bx0, bx1, bz0, bz1] = data.bounds;
   data.walk = (x, z) => x > bx0 && x < bx1 && z > bz0 && z < bz1;
+  // clubhouse 2nd floor (billiards room, floor at y 10.3) and its lobby stairs (x 14 to 28, z 86 to 90, rising toward +x), in world coordinates
+  const OXc = 485, OZc = -1191, inR = (x, z, a, b, c, d) => x >= a + OXc && x <= b + OXc && z >= c + OZc && z <= d + OZc;
+  data.up = (x, z) => { if (inR(x, z, 14, 28, 86, 90)) return (x - OXc - 14) * 10.3 / 14; if (inR(x, z, 10.7, 54.3, 84.7, 113.3) && !inR(x, z, 12, 28, 86, 90)) return 10.3; return null; };
   return data;
 })();
-Object.assign(NODES, Object.fromEntries(Object.entries(COMM.nodes).map(([k, [x, z]]) => [k, [x, z, 0]])));
+Object.assign(NODES, Object.fromEntries(Object.entries(COMM.nodes).map(([k, [x, z, y]]) => [k, [x, z, y || 0]])));
 EDGES.push(...COMM.edges);
-for (const s of COMM.spots) SPOTS.push({ id: s.id, name: s.id === 'cpool' ? 'Pool & Clubhouse ✈' : s.name, grp: 'Community center', at: [s.at[0], s.at[1], s.at[2], 1], photos: s.photos });
-for (const r of COMM.regions) REGIONS.unshift([...r, 0]);
-Object.assign(LABEL, { cpool: 'Pool', ctennis: 'Tennis courts', cbil: 'Billiards room', cgame: 'Game room' });
-Object.assign(SPOT_OF, { cpool: 'cpool', ctennis: 'ctennis', cbil: 'cbil', cgame: 'cgame' });
+for (const s of COMM.spots) SPOTS.push({ id: s.id, name: s.id === 'cpool' ? 'Pool & Clubhouse ✈' : s.name, grp: 'Community center', at: [s.at[0], s.at[1], s.at[2], s.at[3] || 1], photos: s.photos });
+for (const r of COMM.regions) REGIONS.unshift(r.length > 5 ? r : [...r, 0]);
+Object.assign(LABEL, { cpool: 'Pool', ctennis: 'Tennis courts', cbil: 'Billiards room', cgame: 'Game room', clobby: 'Clubhouse lobby' });
+Object.assign(SPOT_OF, { cpool: 'cpool', ctennis: 'ctennis', cbil: 'cbil', cgame: 'cgame', clobby: 'cbil' });
 // Flight over the lake: from the back yard to the pool deck
 let flight = null;
 function startFlight(spot) {
@@ -1614,7 +1667,9 @@ const seesNode = (n, k) => { const A = NODES[n], B = NODES[k]; return Math.abs(A
 function refreshHots(force) {
   const n = glide ? null : nearestNode(); const key = n || ''; if (!force && key === hotShown) return; hotShown = key;
   for (const k in HOTS) HOTS[k].vis.visible = false;
-  if (n) for (const k in NODES) if (k !== n && (ADJ[n].includes(k) || seesNode(n, k))) HOTS[k].vis.visible = true;
+  if (n) { let cnt = 0; for (const k in NODES) if (k !== n && (ADJ[n].includes(k) || seesNode(n, k))) { HOTS[k].vis.visible = true; cnt++; }
+    if (cnt < 3) for (const k in NODES) if (k !== n && Math.abs(NODES[k][2] - NODES[n][2]) < 2.6 && Math.hypot(NODES[k][0] - NODES[n][0], NODES[k][1] - NODES[n][1]) < 30) HOTS[k].vis.visible = true;   // boxed in by furniture: show every circle nearby, line of sight or not
+    HOTS[n].vis.visible = false; }
   if (n && NODES[n][2] > -1 && NODES[n][2] < 5 && NODES[n][1] > 34.5 && NODES[n][1] < 50 && NODES[n][0] < 16.5) HOTS.yv.vis.visible = true, HOTS.dv.vis.visible = true;   // front-yard circle shows through the glass from anywhere in the living room
   if (n && NODES[n][1] > 50.5 && NODES[n][2] > -1) HOTS.lvf.vis.visible = true;   // from the front yard and porch, the living-room floor circle shows through the glass
 }
@@ -1678,10 +1733,17 @@ let last = performance.now(), tick = 0;
 // Day / golden hour mood: sky, sun, ambient light and the house lamps blend with MOOD.k (0 = day, 1 = golden hour)
 const MC = { amb: ['#ffffff', '#ffc9ac'], hs: ['#f4f8ff', '#ff9d8c'], hg: ['#c9b79c', '#7c5a60'], sun: ['#fff7ea', '#ff8f4a'], cl: ['#ffffff', '#ffb59e'] }, _c = new THREE.Color();
 const mix = (a, b, k) => _c.set(a).lerp(new THREE.Color(b), k);
+// Real sun path for Miami (lat 25.8 N, mid-January sun, solar time). The house faces: back yard = north (-z), front yard = south (+z), kitchen side = east (+x), dining side = west (-x).
+const SUN_HOURS = [12.5, 16.2];   // day = 12:30 solar, golden hour = 4:12 pm solar (same two times are used in blender/bake.py)
+function sunVec(hour) { const phi = 25.8 * Math.PI / 180, dec = -21 * Math.PI / 180, H = (hour - 12) * 15 * Math.PI / 180;
+  const el = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H));
+  const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi));   // from south, toward west
+  return new THREE.Vector3(-Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); }
+window.__sunVec = sunVec;
 function applyMood(k) { const R = MOOD.refs, L = (a, b) => a + (b - a) * k;
   AMB.color.copy(mix(...MC.amb, k)); AMB.intensity = L(.9, .5); HEMI.color.copy(mix(...MC.hs, k)); HEMI.groundColor.copy(mix(...MC.hg, k)); HEMI.intensity = L(.95, .6);
-  R.dl.color.copy(mix(...MC.sun, k)); R.dl.intensity = L(1.65, 1.5); R.dl.position.set(70, L(85, 24), L(120, 150));
-  R.sun.position.set(190, L(330, 55), 700); R.sun.material.color.set(mix('#ffffff', '#ff7a3c', k)); R.sun.scale.setScalar(L(150, 260));
+  R.dl.color.copy(mix(...MC.sun, k)); R.dl.intensity = L(1.65, 1.5); { const sv = sunVec(L(SUN_HOURS[0], SUN_HOURS[1])); R.dl.position.copy(R.dl.target.position).addScaledVector(sv, 165); R.sun.position.copy(sv).multiplyScalar(720); }
+  R.sun.material.color.set(mix('#ffffff', '#ff7a3c', k)); R.sun.scale.setScalar(L(150, 260));
   R.drawSky(k);
   lamp.intensity = L(28, 14);
   for (const o of MOOD.lamps) { o.l.intensity = L(0, 11); o.m.material.emissive.copy(o.e0).lerp(_c.set('#ffb25e'), k); o.m.material.emissiveIntensity = L(o.i0, 1.5); }
@@ -1719,8 +1781,10 @@ function frame(t) {
   if (f || s) {
     const sp = 5 * dt, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), rx = Math.cos(me.yaw), rz = -Math.sin(me.yaw);
     const dx = (fx * f + rx * s) * sp, dz = (fz * f + rz * s) * sp;
-    tryMove(me.x + dx, me.z); tryMove(me.x, me.z + dz);
+    const m1 = tryMove(me.x + dx, me.z), m2 = tryMove(me.x, me.z + dz);
+    if (m1 || m2) stuckT = 0; else { stuckT += dt; if (stuckT > 1.1 && !glide && !flight) { stuckT = 0; if (unstick()) toast('Freed you. Press R any time to step to the nearest free spot.'); } }
   }
+  if (!glide && !flight && blocked(me.x, me.z, me.y) && (tick % 6) === 0) unstick();
   for (const f of fans) f.rotation.y += dt * 2.2;
   if (MOOD.k !== MOOD.target) { MOOD.k += Math.sign(MOOD.target - MOOD.k) * Math.min(Math.abs(MOOD.target - MOOD.k), dt * .9); applyMood(MOOD.k); }
   MOOD.refs.dome.position.set(camera.position.x, 0, camera.position.z);

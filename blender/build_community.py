@@ -16,7 +16,8 @@ def MAPW(px, py): return (HOUSE[0] + (px - 340) * MAPPX, HOUSE[1] + (py - 950) *
 
 random.seed(11); np.random.seed(11)
 ox = oz = 0.0
-MATS, BM, COLS = {}, {}, []
+oy = 0.0; LV2 = False   # oy lifts boxes to the clubhouse 2nd floor; LV2 sends their colliders to COLS2 (y-banded)
+MATS, BM, COLS, COLS2 = {}, {}, [], []
 
 def lin(c): return c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
 def hexlin(h): h = h.lstrip('#'); return tuple(lin(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4))
@@ -129,12 +130,12 @@ def face(name, pts, center=None, want=None):
         loop[uvl].uv = (u, v)
 
 def box(x0, x1, y0, y1, z0, z1, m, col=False):
-    xs, ys, zs = (x0 + ox, x1 + ox), (y0, y1), (z0 + oz, z1 + oz)
+    xs, ys, zs = (x0 + ox, x1 + ox), (y0 + oy, y1 + oy), (z0 + oz, z1 + oz)
     c = [(x, y, z) for x in xs for y in ys for z in zs]
     ctr = ((xs[0] + xs[1]) / 2, (ys[0] + ys[1]) / 2, (zs[0] + zs[1]) / 2)
     for idx in [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]:
         face(m, [c[i] for i in idx], center=ctr)
-    if col: COLS.append([min(x0, x1) + ox, max(x0, x1) + ox, min(z0, z1) + oz, max(z0, z1) + oz])
+    if col: (COLS2 if LV2 else COLS).append([min(x0, x1) + ox, max(x0, x1) + ox, min(z0, z1) + oz, max(z0, z1) + oz])
 
 def boxrx(x0, x1, y0, y1, z0, z1, m, ang, py, pz):
     """Box rotated about an x-parallel axis through (py,pz). Positive ang lifts the +z end."""
@@ -193,13 +194,15 @@ def inside(pt, poly):
 # ======================================================================
 ox, oz = OX, OZ
 NODES, EDGES, PALMS = {}, [], []
-def node(k, x, z): NODES[k] = [x + OX, z + OZ]
+def node(k, x, z, y=0): NODES[k] = [x + OX, z + OZ, y]
 
 # ---- deck, pools ----
 DECK = [(0, 0), (110, 0), (110, 84), (0, 84)]
-POOL = [(20, 20), (80, 20), (80, 44), (46, 44), (46, 68), (20, 68)]
-COPE = [(19, 19), (81, 19), (81, 45), (47, 45), (47, 69), (19, 69)]
-KIDS, SPA = (96, 50, 6), (70, 60, 3.5)
+# From the aerial photo (19, 20): the wide arm runs along the clubhouse, the narrower leg points away from it on the west side;
+# the round kiddie pool sits east of the leg, the hot tub is the farthest thing from the clubhouse.
+POOL = [(20, 14), (44, 14), (44, 38), (80, 38), (80, 74), (20, 74)]
+COPE = [(19, 13), (45, 13), (45, 37), (81, 37), (81, 75), (19, 75)]
+KIDS, SPA = (74, 22, 7.5), (68, 7, 3.5)
 flatpoly('deck', DECK, [COPE, circ(KIDS[0], KIDS[1], KIDS[2] + 1), circ(SPA[0], SPA[1], SPA[2] + 1)], .05)
 flatpoly('concrete', [(50, -40), (60, -40), (60, 0), (50, 0)], [], .03)
 flatpoly('coping', COPE, [POOL], .06)
@@ -223,13 +226,27 @@ for i in range(len(POOL)):
     else:
         sg = 1 if inside((mx + .3, mz), POOL) else -1
         box((ax_ - .25 if sg == 1 else ax_), (ax_ if sg == 1 else ax_ + .25), -5, .06, min(az_, bz_), max(az_, bz_), 'pool_wall')
-COLS.append([19 + OX, 81 + OX, 19 + OZ, 45 + OZ]); COLS.append([19 + OX, 47 + OX, 45 + OZ, 69 + OZ])
-for z in (26, 32, 38): box(22, 78, -4.98, -4.95, z - .3, z + .3, 'lane')
-for x in range(22, 78, 2): box(x - .4, x + .4, -.45, -.12, 31.75, 32.25, 'float_b' if (x // 2) % 2 else 'rope')
-box(22, 78, -.3, -.22, 31.95, 32.05, 'rope')
-for k in range(3): box(80 - 1.4 * (k + 1), 80, -5, -1.2 * (k + 1), 28, 40, 'pool_step')
-for z in (27.4, 40.6):
+COLS.append([19 + OX, 81 + OX, 37 + OZ, 75 + OZ]); COLS.append([19 + OX, 45 + OX, 13 + OZ, 37 + OZ])
+for z in (47, 56, 65): box(22, 78, -4.98, -4.95, z - .3, z + .3, 'lane')
+for x in range(22, 78, 2): box(x - .4, x + .4, -.45, -.12, 55.75, 56.25, 'float_b' if (x // 2) % 2 else 'rope')
+box(22, 78, -.3, -.22, 55.95, 56.05, 'rope')
+for k in range(3): box(80 - 1.4 * (k + 1), 80, -5, -1.2 * (k + 1), 52, 64, 'pool_step')
+for z in (51.4, 64.6):
     box(80.7, 80.95, 0, 3.4, z - .12, z + .12, 'steel'); box(76.5, 80.95, 3.2, 3.4, z - .12, z + .12, 'steel'); box(76.5, 76.75, 1.2, 3.4, z - .12, z + .12, 'steel')
+
+# ---- pool labels: three standing signs (text faces the walker who enters from the gate) ----
+def label_sign(text, x, z, w, size=.62):
+    box(x - .08, x + .08, 0, 3.6, z - .08, z + .08, 'steel'); box(x - w / 2, x + w / 2, 3.6, 5.3, z - .07, z + .07, 'sign')
+    try:
+        bpy.ops.object.text_add(location=(0, 0, 0)); to = bpy.context.object; to.data.body = text; to.data.size = size; to.data.align_x = 'CENTER'; to.data.align_y = 'CENTER'
+        bpy.ops.object.convert(target='MESH'); me = to.data
+        me.transform(Matrix.Translation(Vector((x + OX, -(z + OZ) + .1, 4.45))) @ Matrix.Rotation(math.radians(90), 4, 'X') @ Matrix.Rotation(math.pi, 4, 'Y'))
+        bm = bmfor('letters'); bm.from_mesh(me)
+        for f in bm.faces: f.smooth = False
+        bpy.data.objects.remove(to)
+    except Exception as e: print('label skipped', e)
+    COLS.append([x - .2 + OX, x + .2 + OX, z - .2 + OZ, z + .2 + OZ])
+label_sign('MAIN POOL WITH SWIM LANE', 62, 33.5, 9.6, .55); label_sign('KIDDIE POOL', 74, 12.5, 4.6, .5); label_sign('HOT TUB', 68, 1.8, 3.4, .5)
 
 # ---- fences ----
 def iron_fence(ax, c, a0, a1, gaps=(), h=5.0):
@@ -284,16 +301,16 @@ def lounger(x, z, s=1):
     for dx in (-.9, .9):
         for dz in (-2.3, .8): box(x + dx - .06, x + dx + .06, 0, 1.0, zs(dz) - .06, zs(dz) + .06, 'lounge')
     COLS.append([x - 1 + ox, x + 1 + ox, min(zs(-2.4), zs(3.4)) + oz, max(zs(-2.4), zs(3.4)) + oz])
-for i in range(8): lounger(24 + 6 * i, 12, 1)
-for z in (24, 31, 38): lounger(86, z, 1)
-for x in (24, 31, 38): lounger(x, 73, -1)
+for i in range(6): lounger(24 + 6 * i, 8, 1)
+for z in (36, 43, 50, 57): lounger(88, z, 1)
+for x in (24, 31, 38): lounger(x, 79, -1)
 def umbrella(x, z):
     cylinder(x, z, 1.0, 0, .3, 'white', n=10); box(x - .08, x + .08, .3, 7.2, z - .08, z + .08, 'steel'); cone(x, z, .6, 3.0, 7.6, 'umbr', n=10, both=False)
     COLS.append([x - .5 + ox, x + .5 + ox, z - .5 + oz, z + .5 + oz])
-for x, z in ((27, 10), (39, 10), (63, 10), (75, 10), (86, 27), (86, 41), (24, 77), (40, 77)): umbrella(x, z)
+for x, z in ((27, 11), (39, 11), (93, 40), (93, 53), (24, 81), (40, 81)): umbrella(x, z)
 def lamp(x, z):
     box(x - .15, x + .15, 0, 11, z - .15, z + .15, 'black', col=True); box(x - .5, x + .5, 11, 12.2, z - .5, z + .5, 'lampglass'); box(x - .65, x + .65, 12.2, 12.4, z - .65, z + .65, 'black')
-for x, z in ((30, 16), (70, 16), (14, 50), (90, 36), (50, 78), (102, 12)): lamp(x, z)
+for x, z in ((30, 6), (56, 26), (14, 50), (96, 30), (50, 80), (102, 12)): lamp(x, z)
 for i in range(46):
     z = 1.5 + i * 1.75; blob('hedge2' if i % 2 else 'hedge', 112.4, 2.2, z, 1.4, 2.0, 1.5)
 
@@ -365,8 +382,11 @@ box(XL, XR, 20, 20.3, ZF, ZB, 'roofgrey')
 for (a, b, c, d) in ((XL - .3, XR + .3, ZF - .3, ZF + .3), (XL - .3, XR + .3, ZB - .3, ZB + .3), (XL - .3, XL + .3, ZF, ZB), (XR - .3, XR + .3, ZF, ZB)): box(a, b, 20.3, 21.4, c, d, 'white')
 for x in (30, 44, 66): box(x - 2, x + 2, 20.3, 23.8, 96, 99, 'steel')
 # interior: ceiling slab, floors, skins
-box(XL, XR, 10, 10.3, ZF, ZB, 'ceil')
+STH = (12, 28, 86, 90)   # stairwell opening in the 2nd-floor slab, over the lobby stairs
+box(XL, STH[0], 10, 10.3, ZF, ZB, 'ceil'); box(STH[1], XR, 10, 10.3, ZF, ZB, 'ceil')
+box(STH[0], STH[1], 10, 10.3, ZF, STH[2], 'ceil'); box(STH[0], STH[1], 10, 10.3, STH[3], ZB, 'ceil')
 flatpoly('carpet', [(10.3, 84.3), (54.7, 84.3), (54.7, 113.7), (10.3, 113.7)], [], .04)
+flatpoly('carpet', [(10.3, 84.3), (54.7, 84.3), (54.7, 113.7), (10.3, 113.7)], [[(STH[0], STH[2]), (STH[1], STH[2]), (STH[1], STH[3]), (STH[0], STH[3])]], 10.34)   # 2nd-floor billiards room carpet
 flatpoly('slate', [(54.7, 84.3), (99.7, 84.3), (99.7, 113.7), (54.7, 113.7)], [], .04)
 flatpoly('carpet_brown', [(72, 94), (94, 94), (94, 110), (72, 110)], [], .06)
 wallz(55, ZF, ZB, [(88, 98, 0, 8.5, False)], y1=10, t=.6)
@@ -382,15 +402,36 @@ def ptable(cx, cz):
     box(cx - 4.15, cx + 4.15, 2.9, 3.05, cz - 1.9, cz + 1.9, 'felt')
     for dx in (-4, 4):
         for dz in (-1.9, 1.9): box(cx + dx - .3, cx + dx + .3, 0, 2.0, cz + dz - .3, cz + dz + .3, 'woodDk')
-for z in (93, 100, 107): ptable(28, z)
-for px_, pz_ in ((28, 93), (28, 100), (28, 107), (46, 100), (44, 90)):
-    box(px_ - 1.1, px_ + 1.1, 6.6, 8.2, pz_ - .6, pz_ + .6, 'pend'); box(px_ - .05, px_ + .05, 8.2, 10, pz_ - .05, pz_ + .05, 'black')
 def sofa(cx, cz, w):
     box(cx - w / 2, cx + w / 2, .5, 1.7, cz - 1.3, cz + 1.3, 'sofa', col=True); box(cx - w / 2, cx + w / 2, 1.7, 3.2, cz + .9, cz + 1.3, 'sofa')
     box(cx - w / 2, cx - w / 2 + .5, 1.7, 2.5, cz - 1.3, cz + 1.3, 'sofa'); box(cx + w / 2 - .5, cx + w / 2, 1.7, 2.5, cz - 1.3, cz + 1.3, 'sofa')
-sofa(39, 112, 6.5); sofa(47, 112, 6.0)
+# ground floor left half = clubhouse lobby: dark wood double doors on the back wall, stairs up to the billiards room
 box(24.5, 30.5, 0, 7.8, 113.45, 113.55, 'door_wood'); box(27.4, 27.6, 0, 7.8, 113.4, 113.5, 'woodDk'); box(26.5, 26.8, 3.4, 4.2, 113.35, 113.45, 'brass'); box(28.2, 28.5, 3.4, 4.2, 113.35, 113.45, 'brass')
+SN, RISE, RUN = 17, 10.3 / 17, 14.0 / 17
+for i in range(SN): box(14 + i * RUN, 14 + (i + 1) * RUN, 0, (i + 1) * RISE, 86, 90, 'woodDk')
+COLSY = [[15.6 + OX, 28 + OX, 86 + OZ, 90 + OZ, -1, 2.0]]   # keeps a ground-level walker out from under the stairs; a walker on the steps clears it
+for z_ in (86, 90): box(14, 28, 0, .01, z_ - .05, z_ + .05, 'woodDk')
+# 2nd floor: billiards room (photo 25), floor at y 10.3, ceiling 9.7 ft above it
+oy = 10.3; LV2 = True
+H2 = 9.7
+box(54.55, 54.9, 0, H2, 84.3, 113.7, 'bil_wall'); box(54.55, 54.9, 0, 3.4, 84.3, 113.7, 'wain'); box(54.7, 55.3, 0, H2, ZF, ZB, 'stucco', col=True)
+box(10.3, 10.45, 0, H2, 84.3, 113.7, 'bil_wall'); box(10.3, 10.65, 0, 3.4, 84.3, 113.7, 'wain'); box(10.3, 10.75, 3.4, 3.6, 84.3, 113.7, 'wain')
+box(10.3, 54.7, 0, H2, 113.55, 113.7, 'bil_wall'); box(10.3, 54.7, 0, 3.4, 113.35, 113.7, 'wain'); box(10.3, 54.7, 3.4, 3.6, 113.25, 113.7, 'wain')
+box(10.3, 54.7, 0, H2, 84.3, 84.45, 'bil_wall'); box(10.3, 54.7, 0, 3.4, 84.3, 84.65, 'wain'); box(10.3, 54.7, 3.4, 3.6, 84.3, 84.75, 'wain')
+box(10.3, 54.7, H2 - .4, H2 - .1, 84.3, 85.0, 'wain'); box(10.3, 54.7, H2 - .4, H2 - .1, 113.0, 113.7, 'wain'); box(10.3, 11.0, H2 - .4, H2 - .1, 84.3, 113.7, 'wain'); box(54.0, 54.7, H2 - .4, H2 - .1, 84.3, 113.7, 'wain')
+box(10.3, 54.7, H2 - .1, H2, 84.3, 113.7, 'ceil')
+for z in (93, 100, 107): ptable(28, z)
+for px_, pz_ in ((28, 93), (28, 100), (28, 107), (46, 100), (44, 90)):
+    box(px_ - 1.1, px_ + 1.1, 6.4, 8.0, pz_ - .6, pz_ + .6, 'pend'); box(px_ - .05, px_ + .05, 8.0, H2 - .1, pz_ - .05, pz_ + .05, 'black')
+sofa(39, 112, 6.5); sofa(47, 112, 6.0)
 box(40.5, 44.5, 4.6, 7.2, 113.4, 113.55, 'frame'); box(40.8, 44.2, 4.9, 6.9, 113.35, 113.4, 'frame_in')
+# guard rail around the stairwell opening
+for z_ in (STH[2] + .1, STH[3] - .1):
+    box(STH[0], STH[1], 3.0, 3.2, z_ - .05, z_ + .05, 'black')
+    x_ = STH[0]
+    while x_ <= STH[1]: box(x_ - .04, x_ + .04, 0, 3.0, z_ - .04, z_ + .04, 'black'); x_ += .8
+box(STH[0] + .05, STH[0] + .15, 3.0, 3.2, STH[2], STH[3], 'black')
+oy = 0.0; LV2 = False
 # game room
 box(61.5, 71.5, 2.4, 2.65, 95.5, 101.5, 'ptable', col=True); box(66.4, 66.6, 2.65, 3.2, 95.5, 101.5, 'net')
 for dx in (62.2, 70.8):
@@ -416,9 +457,10 @@ for x in range(130, 280, 22): PALMS.append([x + OX, 109 + OZ, 22 + random.random
 for z in range(10, 100, 22): PALMS.append([286 + OX, z + OZ, 22 + random.random() * 6, random.random() * 1.2 - .6])
 
 # ---- hotspot graph (local) ----
-for k, (x, z) in dict(cg=(55, 5), c2=(17, 5), c3=(17, 80), cs=(41, 80), cs2=(65, 80), bd=(41, 89), gm=(65, 89), gm2=(86, 91),
+for k, (x, z) in dict(cg=(55, 5), c2=(17, 5), c3=(17, 80), cs=(41, 80), cs2=(65, 80), gm=(65, 89), gm2=(86, 91),
                       c5=(100, 5), c6=(100, 30), ce=(106, 42), tg=(114, 42), t0=(128, 42), t1=(164, 42), t2=(200, 42), t3=(237, 42), t4=(273, 42), tb=(143, 8)).items(): node(k, x, z)
-EDGES += [['cg', 'c2'], ['c2', 'c3'], ['c3', 'cs'], ['cs', 'cs2'], ['cs', 'bd'], ['cs2', 'gm'], ['bd', 'gm'], ['gm', 'gm2'], ['cg', 'c5'], ['c5', 'c6'], ['c6', 'ce'], ['ce', 'tg'], ['tg', 't0'],
+node('bd', 41, 99, 10.3); node('bd0', 41, 89); node('st0', 14.5, 88); node('st1', 28, 88, 10.3)
+EDGES += [['cg', 'c2'], ['c2', 'c3'], ['c3', 'cs'], ['cs', 'cs2'], ['cs', 'bd0'], ['bd0', 'st0'], ['st0', 'st1'], ['st1', 'bd'], ['cs2', 'gm'], ['bd0', 'gm'], ['gm', 'gm2'], ['cg', 'c5'], ['c5', 'c6'], ['c6', 'ce'], ['ce', 'tg'], ['tg', 't0'],
           ['t0', 't1'], ['t1', 't2'], ['t2', 't3'], ['t3', 't4'], ['t0', 'tb']]
 COMM_BOUNDS = [-40 + OX, 300 + OX, -60 + OZ, 140 + OZ]
 
@@ -512,11 +554,11 @@ def W(k): return NODES[k]
 spots = [
     dict(id='cpool', name='Pool', photos=[19, 20, 21, 22, 27], at=[55 + OX, 5 + OZ, math.pi]),
     dict(id='ctennis', name='Tennis courts', photos=[23], at=[143 + OX, 8 + OZ, math.pi]),
-    dict(id='cbil', name='Billiards room', photos=[25], at=[41 + OX, 89 + OZ, math.pi - .6]),
+    dict(id='cbil', name='Billiards room · 2nd floor', photos=[25], at=[30 + OX, 89 + OZ, math.pi - .35, 3]),
     dict(id='cgame', name='Game room', photos=[26], at=[65 + OX, 89 + OZ, math.pi + .45]),
 ]
-regions = [['cbil', 10 + OX, 55 + OX, 84 + OZ, 114 + OZ], ['cgame', 55 + OX, 100 + OX, 84 + OZ, 114 + OZ], ['ctennis', 118 + OX, 280 + OX, 0 + OZ, 100 + OZ], ['cpool', -10 + OX, 118 + OX, -45 + OZ, 84 + OZ]]
+regions = [['cbil', 10 + OX, 55 + OX, 84 + OZ, 114 + OZ], ['cgame', 55 + OX, 100 + OX, 84 + OZ, 114 + OZ], ['ctennis', 118 + OX, 280 + OX, 0 + OZ, 100 + OZ], ['cpool', -10 + OX, 118 + OX, -45 + OZ, 84 + OZ], ['clobby', 10 + OX, 55 + OX, 84 + OZ, 114 + OZ, 1]]
 flight = [[13.1, 5.4, -12], [60, 80, -90], [*MAPW(500, 800)[:1], 150, MAPW(500, 800)[1]], [*MAPW(600, 640)[:1], 170, MAPW(600, 640)[1]], [*MAPW(690, 450)[:1], 150, MAPW(690, 450)[1]],
           [55 + OX, 110, 190 + OZ], [55 + OX, 70, 140 + OZ], [55 + OX, 42, 112 + OZ], [55 + OX, 26, 78 + OZ], [55 + OX, 12, 40 + OZ], [55 + OX, 5.4, 5 + OZ]]
-json.dump(dict(cols=COLS, nodes=NODES, edges=EDGES, spots=spots, regions=regions, palms=PALMS, flight=flight, bounds=[-40 + OX, 300 + OX, -60 + OZ, 140 + OZ]), open(os.path.join(OUT, 'community.json'), 'w'))
+json.dump(dict(cols=COLS, cols2=COLS2, colsy=COLSY, nodes=NODES, edges=EDGES, spots=spots, regions=regions, palms=PALMS, flight=flight, bounds=[-40 + OX, 300 + OX, -60 + OZ, 140 + OZ]), open(os.path.join(OUT, 'community.json'), 'w'))
 print('DONE meshes', len(BM), 'cols', len(COLS), 'buildings', len(BLD))

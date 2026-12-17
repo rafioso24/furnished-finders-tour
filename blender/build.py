@@ -54,7 +54,7 @@ def _img(path, colorspace):
     return img
 
 
-def pbr(name, color_path, normal_path=None, rough_path=None, tint=(1, 1, 1, 1), feet=4.0, rough=0.7, normal_strength=1.0):
+def pbr(name, color_path, normal_path=None, rough_path=None, tint=(1, 1, 1, 1), feet=4.0, rough=0.7, normal_strength=1.0, flatten=0.0, gray=0.75, desat=1.0):
     """Principled material from image maps. `feet` is the real size of one texture repeat."""
     if name in _mats:
         return _mats[name]
@@ -68,16 +68,26 @@ def pbr(name, color_path, normal_path=None, rough_path=None, tint=(1, 1, 1, 1), 
     col = nt.nodes.new("ShaderNodeTexImage")
     col.image = _img(color_path, "sRGB")
     nt.links.new(uv.outputs["UV"], col.inputs["Vector"])
+    color_out = col.outputs["Color"]
+    if flatten > 0:   # calm the mottling: blend toward a flat grey and drop the saturation
+        hs = nt.nodes.new("ShaderNodeHueSaturation")
+        hs.inputs["Saturation"].default_value = desat
+        nt.links.new(color_out, hs.inputs["Color"])
+        fm = nt.nodes.new("ShaderNodeMix"); fm.data_type = "RGBA"; fm.blend_type = "MIX"
+        fm.inputs["Factor"].default_value = flatten
+        nt.links.new(hs.outputs["Color"], fm.inputs["A"])
+        fm.inputs["B"].default_value = (gray, gray, gray, 1)
+        color_out = fm.outputs["Result"]
     if tint != (1, 1, 1, 1):
         mix = nt.nodes.new("ShaderNodeMix")
         mix.data_type = "RGBA"
         mix.blend_type = "MULTIPLY"
         mix.inputs["Factor"].default_value = 1.0
         mix.inputs["B"].default_value = tint
-        nt.links.new(col.outputs["Color"], mix.inputs["A"])
+        nt.links.new(color_out, mix.inputs["A"])
         nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
     else:
-        nt.links.new(col.outputs["Color"], b.inputs["Base Color"])
+        nt.links.new(color_out, b.inputs["Base Color"])
     if normal_path:
         n = nt.nodes.new("ShaderNodeTexImage")
         n.image = _img(normal_path, "Non-Color")
@@ -130,7 +140,7 @@ def GLASS():
 def FLOOR(kind):
     if kind == "tileGray":
         return pbr("tileGray", tx("Tiles141", "color.jpg"), tx("Tiles141", "normal.jpg"), tx("Tiles141", "rough.jpg"),
-                   tint=hex_rgba("#ece6da"), feet=12.0)   # 24 inch tiles: the texture holds 6 tiles per repeat, so 12 ft per repeat
+                   tint=hex_rgba("#ece6da"), feet=12.0, flatten=0.7, gray=0.72, desat=0.25)   # 24 inch tiles: the texture holds 6 tiles per repeat, so 12 ft per repeat
     if kind == "tileBeige":
         return pbr("tileBeige", tx("Tiles141", "color.jpg"), tx("Tiles141", "normal.jpg"), tx("Tiles141", "rough.jpg"),
                    tint=hex_rgba("#e8dfcc"), feet=4.0)
