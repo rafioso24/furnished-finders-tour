@@ -369,7 +369,6 @@ for (const [x, z, sc] of [[-8, -52, .9], [10, -60, 1.0], [-27, -72, .95], [21, -
   { const hx = 9.5, hz = 20.4, hy = Y + 5.6; box(hx - .45, hx + .45, hy, hy + .18, hz - .15, hz + .15, mat('#2a3a5a')); box(hx - .02, hx + .02, hy + .18, hy + 1.1, hz - .02, hz + .02, mat('#8a6a3a')); const sl = new THREE.Mesh(new THREE.BoxGeometry(.04, .7, .5), mat('#f4f1ea')); sl.position.set(hx, hy + .6, hz + .2); scene.add(sl); }
   for (const [a, b] of [[10.05, 10.45], [19.45, 19.8]]) { box(a, b, Y + .2, Y + 7.4, .34, .46, mat('#f2ecde')); for (let k = 0; k < 3; k++) box(a + k * (b - a) / 3, a + k * (b - a) / 3 + .02, Y + .2, Y + 7.4, .32, .48, mat('#d8d0bc')); }
   box(10.0, 19.9, Y + 7.38, Y + 7.45, .3, .5, mat('#8a6a3a'));
-  for (const [z, k] of [[38.5, '#d9c7a5'], [42.5, '#9fb8b4']]) { const yy = -.6 + (z - 36) * .81 + 5.4; box(19.72, 19.8, yy, yy + 1.4, z - .5, z + .5, FRM); box(19.7, 19.72, yy + .1, yy + 1.3, z - .4, z + .4, mat(k)); }
   const WH2 = mat('#f4f1ea'); box(14.85, 15.0, Y, Y + 6.95, 21.9, 21.98, WH2); box(17.7, 17.85, Y, Y + 6.95, 21.9, 21.98, WH2); box(14.85, 17.85, Y + 6.8, Y + 6.95, 21.9, 21.98, WH2); }
 // Backyard flower beds with stone edging by the patio fence (bougainvillea pinks, white and yellow blooms)
 { for (const [bx, bz, br] of [[-5, -26, 3.0], [23, -26, 2.8], [2.6, -14.3, 1.9], [8.4, -13.3, 1.6]]) { const bd = new THREE.Mesh(new THREE.CircleGeometry(br, 20), mat('#4a3626')); bd.rotation.x = -Math.PI / 2; bd.scale.y = .45; bd.position.set(bx, .03, bz); scene.add(bd);
@@ -690,7 +689,6 @@ box(.2, .3, 0, H1, .2, 3.6, M.teal); box(.2, .3, 0, H1, 7.3, 13.3, M.teal); box(
   box(.3, 10.1, 0, H1, 13.26, 13.3, TL); box(12.7, 19.8, 0, H1, 13.26, 13.3, TL); box(10.1, 12.7, 6.8, H1, 13.26, 13.3, TL); }
 
 { const FRM = mat('#2a211b'), PIC = [mat('#d9c7a5'), mat('#9fb8b4'), mat('#c98f78')];   // downstairs hallway: three small framed prints and a light switch on the bath wall
-  [[18.3, 1.1], [19.7, 1.1], [21.0, .8]].forEach(([z, s], i) => { box(9.6, 9.66, 4.1, 4.1 + s * 1.2, z - s / 2, z + s / 2, FRM); box(9.66, 9.69, 4.17, 4.03 + s * 1.2, z - s / 2 + .07, z + s / 2 - .07, PIC[i]); });
   box(9.6, 9.64, 3.9, 4.2, 17.2, 17.4, M.white); }
 
 /* ---------- Interior walls ---------- */
@@ -1200,7 +1198,7 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
   box(9.6, 9.68, 0, .45, 13.7, 21.7, BB); box(12.72, 12.8, 0, .45, 13.7, 21.7, BB);                       // downstairs hall baseboards
   for (const [x, y, z] of [[11.2, H1 - .05, 15.5], [11.2, H1 - .05, 19.5]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, .12, 18), new THREE.MeshLambertMaterial({ color: '#fffaf0', emissive: '#fff1d0', emissiveIntensity: .5 })); l.position.set(x, y - .06, z); scene.add(l); }
   box(19.72, 19.8, FL2, FL2 + .45, 23, 33.5, BB);       // upstairs hall baseboards
-  for (const z of [18.2, 20.2]) { box(12.9, 12.95, 4.2, 6.0, z - .45, z + .45, mat('#2b2420')); box(12.88, 12.9, 4.35, 5.85, z - .33, z + .33, mat(z < 19 ? '#e9dcc3' : '#cfd9d3')); } }
+ }
 // Upstairs hall closets (right wall), from photos 8, 9 and 11: a pair of white louvered bifolds by the bedroom, a plaster pier with the thermostat and a double switch, then a bank of 6 bifold leaves toward the stairs. Round white wood knobs.
 { const WH = mat('#f6f4ee'), SEAM = mat('#b9b4a6'), RK = mat('#f3f0e8'), Z0 = 23, ZP0 = 25.3, ZP1 = 26.7, Z1 = 33.5, H = 6.9;
   const bank = (a, b, n) => { const w = (b - a) / n; box(19.5, 19.9, FL2, FL2 + H, a, b, WH);
@@ -1341,7 +1339,6 @@ bathGroup(__vs2);
 // Round 3 polish: flush stair light, framed prints on the upstairs hall, wall AC vent, closet ceiling light and basket
 { const Y = FL2, FRM = mat('#2a211b');
   for (const [x, z] of [[18, 44], [18, 40]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .12, 18), new THREE.MeshLambertMaterial({ color: '#fffaf0', emissive: '#fff1d0', emissiveIntensity: .6 })); l.position.set(x, TALL - .08, z); scene.add(l); }
-  for (const [z, c] of [[24.2, '#d9c7a5'], [31.6, '#9fb8b4']]) { box(14.2, 14.28, Y + 4.2, Y + 5.6, z - .5, z + .5, FRM); box(14.28, 14.3, Y + 4.3, Y + 5.5, z - .4, z + .4, mat(c)); }
   box(21.42, 21.5, Y + 7.3, Y + 8.1, 17.9, 19.2, mat('#e9e6df')); for (let k = 0; k < 5; k++) box(21.38, 21.42, Y + 7.4 + k * .14, Y + 7.48 + k * .14, 18.0, 19.1, mat('#b9b6ae'));
   const cl = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, .12, 20), new THREE.MeshLambertMaterial({ color: '#fffaf0', emissive: '#fff4d8', emissiveIntensity: .8 })); cl.position.set(4, TALL - .08, 8); scene.add(cl);
   }
