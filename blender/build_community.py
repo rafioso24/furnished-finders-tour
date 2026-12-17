@@ -437,6 +437,36 @@ flatpoly('lake', LAKE, [], -.5)   # layers sit 1 ft apart: the tour uses a norma
 RECTS = [(445, 325, 525, 460), (590, 340, 650, 460), (490, 480, 640, 560), (745, 315, 820, 400), (770, 410, 850, 545), (850, 300, 985, 370), (930, 395, 1000, 470), (925, 560, 995, 620), (1110, 60, 1190, 205),
          (1120, 340, 1180, 480), (1125, 505, 1185, 625), (725, 630, 800, 780), (860, 740, 990, 800), (830, 610, 880, 690), (165, 640, 320, 700), (330, 650, 470, 700), (515, 690, 590, 840), (375, 815, 480, 870),
          (250, 770, 305, 910), (395, 920, 530, 975), (545, 920, 700, 975), (265, 160, 420, 230), (425, 150, 550, 220), (60, 20, 190, 80), (900, 960, 1050, 1010), (860, 905, 1010, 960)]
+
+mk('concrete', '#d3d0c8'); mk('clere', '#262c30')
+def prism_poly(name, P, poly, ua, ub, center):
+    """Extrude a polygon given in (depth, y) between u=ua and u=ub. P(u, d, y) maps to world (x, y, z)."""
+    lo = [P(ua, d, y) for d, y in poly]; hi = [P(ub, d, y) for d, y in poly]
+    face(name, lo, center=center); face(name, hi, center=center)
+    for i in range(len(poly)):
+        j = (i + 1) % len(poly); face(name, [lo[i], lo[j], hi[j], hi[i]], center=center)
+
+def split_roof(x0, x1, z0, z1, mat_roof):
+    """Each house gets two shed lines on the street side with a dark clerestory band between them, then one slope down the back.
+    Concrete dividers between houses and at both ends rise 1.4 ft above the roofline."""
+    alongx = (x1 - x0) >= (z1 - z0)
+    L, D = (x1 - x0, z1 - z0) if alongx else (z1 - z0, x1 - x0)
+    toward = (HOUSE[1] > (z0 + z1) / 2) if alongx else (HOUSE[0] > (x0 + x1) / 2)   # the street side faces the walkthrough house
+    def P(u, d, y):
+        if alongx: return (x0 + u + ox, y, (z1 - d if toward else z0 + d) + oz)
+        return ((x1 - d if toward else x0 + d) + ox, y, z0 + u + oz)
+    n = max(1, round(L / 24)); w = L / n
+    y0 = 17.0; zA, zP = .32 * D, .52 * D
+    prof = [(-1.2, y0), (zA, y0 + 3.4), (zA, y0 + 5.6), (zP, y0 + 7.4), (D + 1.2, y0 + .6)]
+    ctr = P(L / 2, D / 2, y0 + 3)
+    for k in range(n):
+        ua, ub = k * w + .5, (k + 1) * w - .5
+        for (d0, h0), (d1, h1), m in ((prof[0], prof[1], mat_roof), (prof[2], prof[3], mat_roof), (prof[3], prof[4], mat_roof)):
+            face(m, [P(ua, d0, h0), P(ub, d0, h0), P(ub, d1, h1), P(ua, d1, h1)], center=ctr)
+        face('clere', [P(ua, zA + .02, y0 + 3.4), P(ub, zA + .02, y0 + 3.4), P(ub, zA + .02, y0 + 5.6), P(ua, zA + .02, y0 + 5.6)], want=(P(0, 0, 0)[0] - P(0, 1, 0)[0], 0, P(0, 0, 0)[2] - P(0, 1, 0)[2]))
+    poly = [(-1.5, 0), (D + 1.5, 0), (D + 1.5, y0 + .6 + 1.4), (zP, y0 + 7.4 + 1.4), (zA, y0 + 5.6 + 1.4), (zA, y0 + 3.4 + 1.4), (-1.5, y0 + 1.4)]
+    for k in range(n + 1):
+        u = k * w; prism_poly('concrete', P, poly, u - .5, u + .5, ctr)
 BLD = []
 for (a, b, c, d) in RECTS:
     x0, z0 = MAPW(a, b); x1, z1 = MAPW(c, d); cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
@@ -444,7 +474,7 @@ for (a, b, c, d) in RECTS:
     if COMM_BOUNDS[0] < cx < COMM_BOUNDS[1] and COMM_BOUNDS[2] < cz < COMM_BOUNDS[3]: continue
     if inside((cx, cz), LAKE): continue
     roof = random.choice(['roof_o', 'roof_o', 'roof_g', 'roof_t'])
-    box(x0, x1, 0, 17, z0, z1, 'wall_c'); box(x0 - 1, x1 + 1, 17, 20, z0 - 1, z1 + 1, roof); BLD.append((x0, x1, z0, z1))
+    box(x0, x1, 0, 17, z0, z1, 'wall_c'); split_roof(x0, x1, z0, z1, roof); BLD.append((x0, x1, z0, z1))
 nt = 0
 while nt < 420:
     px, py = random.uniform(120, 1230), random.uniform(60, 1020); x, z = MAPW(px, py)

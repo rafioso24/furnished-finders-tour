@@ -484,7 +484,7 @@ for (const gx of [13.1, 19.45]) { const IR = mat('#141416');
   box(gx - .06, gx + .06, 3.5, 4.2, 63.6, 64.4, IR); box(gx - .05, gx + .05, 2.6, 5.9, 63.95, 64.05, IR); box(gx - .05, gx + .05, 4.15, 4.25, 63.2, 64.8, IR); }   // center bar ties the medallion to the rails
 box(0, 16, 9.6, 10.1, 50.0, 51.7, FAS); box(0, 20, 17.2, 17.8, 50.0, 51.7, FAS);   // fascia starts at the outer wall face so no orange shows inside
 // tall landing window on the front wall (photos 4, 6): roller shade half down
-box(15.7, 19.6, 10.2, 16.3, 49.72, 49.78, mat('#efebe0', { transparent: true, opacity: .8 })); box(15.6, 19.7, 16.2, 16.5, 49.62, 49.8, mat('#f4f1ea')); box(15.7, 19.6, 10.05, 10.2, 49.66, 49.8, mat('#d9d4c6'));   // sheer roller shade mostly down roofShell(0, 20, 50.5, -.5, TALL); box(15.2, 16.2, 0, TALL, 49.7, 50.9, STUC);   // brown fascia bands, parapet, white pier
+box(15.6, 19.7, 15.7, 16.5, 49.62, 49.8, mat('#f4f1ea'));   // roller shade rolled up into its cassette, so the window is open to the view roofShell(0, 20, 50.5, -.5, TALL); box(15.2, 16.2, 0, TALL, 49.7, 50.9, STUC);   // brown fascia bands, parapet, white pier
 // Street-side details from photo 17: limestone rocks at the base of the bougainvillea, a green utility box, a black house-number plaque on the gate pier
 { const RK = mat('#a9a392'), RK2 = mat('#8f8a7a');
   [[3.2, 66.9, .9], [4.4, 67.2, .7], [5.7, 66.9, 1.0], [7.0, 67.3, .6], [8.3, 66.95, .8], [9.5, 67.25, .65], [10.7, 66.9, .75]].forEach(([x, z, s], i) => { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s * .6, 0), i % 2 ? RK : RK2); r.position.set(x, s * .3, z); r.scale.y = .65; r.rotation.set(i, i * 2, 0); scene.add(r); });
@@ -780,6 +780,8 @@ const DOOR_I0 = scene.children.length - 20;   // door slab was added by the wall
   box(19.3, 19.55, 3.2, 3.32, 50.2, 50.42, BR); box(19.42, 19.48, 3.0, 3.6, 50.2, 50.3, BR); box(19.15, 19.35, 3.9, 4.2, 50.2, 50.3, BR);
   box(16.35, 16.5, 3.7, 4.0, 50.2, 50.27, mat('#f4f1e8')); box(16.39, 16.46, 3.78, 3.92, 50.27, 50.29, new THREE.MeshBasicMaterial({ color: '#ffd98a' }));
   box(15.4, 16.0, 5.3, 5.7, 50.9, 50.96, mat('#17171a')); for (let k = 0; k < 5; k++) box(15.45 + k * .11, 15.5 + k * .11, 5.4, 5.6, 50.96, 50.98, BR); }
+// Entry door, outside face: black with 8 raised square panels (2 across, 4 down)
+{ const OP = mat('#2a2a30'); for (let c = 0; c < 2; c++) for (let r = 0; r < 4; r++) box(16.95 + c * 1.3, 18.1 + c * 1.3, .5 + r * 1.55, 1.8 + r * 1.55, 50.2, 50.27, OP); }
 // Entry door, inside face: 8 raised panels, brass lever + deadbolt, white casing
 { const DP = mat('#17171a'), BR = mat('#c9a24a');
   for (let c = 0; c < 2; c++) for (let r = 0; r < 4; r++) box(16.95 + c * 1.3, 18.1 + c * 1.3, .5 + r * 1.55, 1.8 + r * 1.55, 49.9, 49.96, DP);
