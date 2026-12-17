@@ -483,7 +483,7 @@ for (const gx of [13.1, 19.45]) { const IR = mat('#141416');
   box(gx - .06, gx + .06, 3.5, 4.2, 63.6, 64.4, IR); box(gx - .05, gx + .05, 2.6, 5.9, 63.95, 64.05, IR); box(gx - .05, gx + .05, 4.15, 4.25, 63.2, 64.8, IR); }   // center bar ties the medallion to the rails
 box(0, 16, 9.6, 10.1, 50.0, 51.7, FAS); box(0, 20, 17.2, 17.8, 50.0, 51.7, FAS);   // fascia starts at the outer wall face so no orange shows inside
 // tall landing window on the front wall (photos 4, 6): roller shade half down
-box(15.6, 19.7, 15.7, 16.5, 49.62, 49.8, mat('#f4f1ea'));   // roller shade rolled up into its cassette, so the window is open to the view roofShell(0, 20, 50.5, -.5, TALL); box(15.2, 16.2, 0, TALL, 49.7, 50.9, STUC);   // brown fascia bands, parapet, white pier
+box(15.6, 19.7, 15.7, 16.5, 49.62, 49.8, mat('#f4f1ea')); box(17.62, 17.78, 8.3, 16.3, 49.7, 50.3, mat('#f4f1ea'));   // center divider: two panes   // roller shade rolled up into its cassette, so the window is open to the view roofShell(0, 20, 50.5, -.5, TALL); box(15.2, 16.2, 0, TALL, 49.7, 50.9, STUC);   // brown fascia bands, parapet, white pier
 // Street-side details from photo 17: limestone rocks at the base of the bougainvillea, a green utility box, a black house-number plaque on the gate pier
 { const RK = mat('#a9a392'), RK2 = mat('#8f8a7a');
   [[3.2, 66.9, .9], [4.4, 67.2, .7], [5.7, 66.9, 1.0], [7.0, 67.3, .6], [8.3, 66.95, .8], [9.5, 67.25, .65], [10.7, 66.9, .75]].forEach(([x, z, s], i) => { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s * .6, 0), i % 2 ? RK : RK2); r.position.set(x, s * .3, z); r.scale.y = .65; r.rotation.set(i, i * 2, 0); scene.add(r); });
@@ -725,7 +725,7 @@ for (let i = 0; i < 10; i++) box(AX0, AX1, -SUNK.d + i * RA, -SUNK.d + (i + 1) *
 for (let j = 0; j < 4; j++) box(BX0, BX1, 7.5 + j * .625, 7.5 + (j + 1) * .625 - .15, 45.92 - j, 46 - j, M.white); // flight 2 white risers
 box(BX0, 20, 7.1, 7.35, 46, 50, M.white); box(BX0, 20, 7.35, 7.5, 46, 50, TREAD); });   // landing deck, above the entry
 // Entry foyer side wall: on the left as you walk in, floor to ceiling, from the front wall back to where the landing ends, parallel to the sofa
-box(15.05, 15.3, -SUNK.d, TALL, 46, 49.8, M.wall); col(15.05, 15.3, 46, 49.8, 3);
+for (const [za, zb, top] of [[46, 47.2, TALL + .7], [47.2, 48.5, TALL + .35], [48.5, 49.8, TALL + .1]]) box(13.65, 13.9, 0, top, za, zb, M.wall); col(13.65, 13.9, 46, 49.8, 3);   // pulled in to x 13.9 so it no longer blocks the landing (landing starts at x 14); steps follow the pitched ceiling
 skipShell(() => { box(BX0, BX1, 9.2, 9.9, 35, 43, M.white); box(BX0, BX1, 9.9, 10, 35, 43, DECK); });                 // bridge to the upstairs hall
 for (const x of [AX0 + .05, AX1 - .05]) slope(x, SZ, 46, -SUNK.d - .1, 7.4, .12, .9, M.white);          // flight 1 stringers
 for (const x of [BX0 + .05, BX1 - .05]) slope(x, 42, 46, 9.9, 7.4, .12, .9, M.white);          // flight 2 stringers
