@@ -1174,7 +1174,7 @@ xformFrom(__isl0, new THREE.Matrix4().makeTranslation(0, 0, 2.3));
       box(a, b, 7.0, 8.9, 21.9, 22.2, WH); box(a + .15, b - .15, 7.15, 8.75, 22.2, 22.26, mat('#ece8de'));
       const kx = k === 0 ? b - .2 : a + .2; box(kx - .06, kx + .06, 7.2, 7.4, 22.26, 22.4, KN); } }
 }
-// Downstairs bedroom (photos 12, 13): teal walls, queen bed along the right wall with a striped bench at the foot, guitar, white bifold closet, window-seat nook, kids play corner, woven rug, ceiling fan
+// Downstairs bedroom (photos 12, 13): teal walls, queen bed along the right wall with a striped bench at the foot, guitar, white bifold closet, window-seat nook, woven rug, ceiling fan
 { const WH = mat('#f6f4ee'), DK = mat('#2a2522'), WOODD = mat('#4a2f22'), BEI = mat('#e8e3d6');
   // bed (turned 90 degrees): long side along x, pillows against the right wall; black platform frame, white mattress, sage quilt, folded throw
   box(13.0, 19.8, 0, .9, 4.9, 10.1, DK); box(13.1, 19.7, .9, 1.6, 5.0, 10.0, fab('#f2f0ea'));
@@ -1230,12 +1230,10 @@ xformFrom(__isl0, new THREE.Matrix4().makeTranslation(0, 0, 2.3));
     col(.2, .5, .3, 7.4, 1); }
   // photo 12 clutter near the closet: a cardboard box (the black floor fan was removed on request)
   { box(.6, 2.0, 0, 1.1, 11.3, 12.5, mat('#b99a6a')); box(.6, 2.0, 1.1, 1.15, 11.3, 12.5, mat('#a8895a')); }
-  // map on the back wall left of the French doors, play table with kids chairs
+  // map on the back wall left of the French doors
   { const mp = tex(256, 160, (g, w, h) => { g.fillStyle = '#1f3a5f'; g.fillRect(0, 0, w, h); const cs = ['#d9b24a', '#b9503c', '#4f7a5c', '#8d5a9e', '#e8873a', '#6aa0d0']; for (let i = 0; i < 40; i++) { g.fillStyle = cs[i % 6]; g.fillRect((i % 8) * 30 + 8 + (i * 7 % 9), Math.floor(i / 8) * 26 + 10, 22 + (i % 3) * 3, 18); } });
     box(1.0, 4.3, 3.8, 6.0, .2, .3, mat('#a6773a')); const mm = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.9), new THREE.MeshBasicMaterial({ map: mp })); mm.position.set(2.65, 4.9, .31); scene.add(mm); }
-  const PINE = mat('#d9a95f'); box(6.3, 9.1, 1.7, 1.85, 7.2, 8.9, PINE); for (const dx of [-1, 1]) for (const dz of [-1, 1]) box(7.7 + dx * 1.3 - .06, 7.7 + dx * 1.3 + .06, 0, 1.7, 8.05 + dz * .75 - .06, 8.05 + dz * .75 + .06, PINE);
-  box(7.0, 7.4, 0, .9, 6.1, 6.5, mat('#e0a35a')); box(7.0, 7.4, .9, 1.5, 6.1, 6.5, mat('#e0a35a')); box(9.1, 9.5, 0, .9, 9.4, 9.8, mat('#3d8fc9')); box(9.1, 9.5, .9, 1.5, 9.4, 9.8, mat('#3d8fc9'));
-  col(6.3, 9.1, 7.2, 8.9, 3);
+  // (kids play table and chairs removed on request)
   // woven rug: cream field with a tan lattice and brown cross motifs, tan border with small crosses, fringe at both ends
   { const rg = tex(768, 576, (g, w, h) => { g.fillStyle = '#b79b6a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ece2ca'; g.fillRect(14, 14, w - 28, h - 28); g.fillStyle = '#c9ae7c'; g.fillRect(34, 34, w - 68, h - 68); g.fillStyle = '#efe6d0'; g.fillRect(48, 48, w - 96, h - 96);
       const cross = (cx, cy, r, c) => { g.fillStyle = c; g.fillRect(cx - r * .3, cy - r, r * .6, r * 2); g.fillRect(cx - r, cy - r * .3, r * 2, r * .6); };
