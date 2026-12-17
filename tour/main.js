@@ -1580,6 +1580,7 @@ if (BLENDER) {   // Phase 0: the house shell and collision come from Blender
     const meta = await (await fetch('lightmaps/meta.json')).json(), tl = new THREE.TextureLoader(), lm = {};
     for (const k of ['day', 'golden']) { const t = await tl.loadAsync('lightmaps/' + k + '.webp'); t.flipY = false; t.channel = 1; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; lm[k] = t; }
     const mats = new Set(); gltf.scene.traverse(o => { if (o.isMesh && !(o.material.transparent)) mats.add(o.material); });
+    const WALLK = +(new URLSearchParams(location.search).get('wallk') || 1.95); for (const x of mats) if (x.name === 'wall') x.color.setRGB(WALLK, WALLK * .99, WALLK * .94);   // interior walls are eggshell white: lift the plaster texture
     window.__bakeUpdate = k => { const m = k > .5 ? 'golden' : 'day'; for (const x of mats) { if (x.lightMap !== lm[m]) { x.lightMap = lm[m]; x.needsUpdate = true; } x.lightMapIntensity = meta[m] * BAKE_GAIN; } };
     window.__bake = { meta, lm, mats, setGain: g => { BAKE_GAIN = g; window.__bakeUpdate(MOOD.k); } };
     window.__bakeUpdate(MOOD.k);
