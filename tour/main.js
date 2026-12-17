@@ -1338,7 +1338,9 @@ const __vs2 = scene.children.length;
 bathGroup(__vs2);
 // Round 3 polish: flush stair light, framed prints on the upstairs hall, wall AC vent, closet ceiling light and basket
 { const Y = FL2, FRM = mat('#2a211b');
-  for (const [x, z] of [[18, 44], [18, 40]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .12, 18), new THREE.MeshLambertMaterial({ color: '#fffaf0', emissive: '#fff1d0', emissiveIntensity: .6 })); l.position.set(x, TALL - .08, z); scene.add(l); }
+  { const SB = mat('#17171a'), SG = mat('#f1efe4', { emissive: '#ffe2a0', emissiveIntensity: .7, transparent: true, opacity: .92 });   // matching sconce at the foot of the stairs (no ceiling lights in the stairwell)
+    box(18.15, 18.65, 5.9, 6.55, 32.4, 32.52, SB); box(18.15, 18.65, 5.95, 6.4, 32.52, 32.7, SB); box(18.32, 18.5, 4.7, 6.0, 32.52, 32.66, SG);
+    const pl2 = new THREE.PointLight('#ffe9c0', .5, 12); pl2.position.set(18.4, 5.6, 33.2); scene.add(pl2); }
   box(21.42, 21.5, Y + 7.3, Y + 8.1, 17.9, 19.2, mat('#e9e6df')); for (let k = 0; k < 5; k++) box(21.38, 21.42, Y + 7.4 + k * .14, Y + 7.48 + k * .14, 18.0, 19.1, mat('#b9b6ae'));
   const cl = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, .12, 20), new THREE.MeshLambertMaterial({ color: '#fffaf0', emissive: '#fff4d8', emissiveIntensity: .8 })); cl.position.set(4, TALL - .08, 8); scene.add(cl);
   }
