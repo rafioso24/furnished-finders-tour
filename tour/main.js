@@ -311,9 +311,29 @@ box(-60, 80, -1.4, -.05, -60, 35.9, M.green); box(-60, 15.1, -1.4, -.05, 35.9, 5
 box(15.1, 20, -1.4, -.65, 36, 50, mat('#8a8579'));
 box(0, 20, -.1, 0, -16, 0, M.conc);        // back patio
 box(-300, 160, -1.4, -.05, -300, -60, M.green);   // stops at x 160 so the community canal behind the rest of the street shows
+// Realistic canal water: dark tea-green body, small moving wind ripples, sky reflection that grows at grazing angles (Fresnel), and sun glints.
+const WATER_U = { uTime: { value: 0 }, uSun: { value: new THREE.Vector3(.3, .6, .4).normalize() }, uSky: { value: new THREE.Color('#a9cde8') }, uDeep: { value: new THREE.Color('#1d3a35') }, uShallow: { value: new THREE.Color('#3d6355') }, uSunCol: { value: new THREE.Color('#fff4dc') } };
+function waterMat() { return new THREE.ShaderMaterial({ uniforms: WATER_U, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `uniform float uTime; uniform vec3 uSun, uSky, uDeep, uShallow, uSunCol; varying vec3 vW;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1,0)), f.x), mix(h(i + vec2(0,1)), h(i + vec2(1,1)), f.x), f.y); }
+    float wav(vec2 p){ float t = uTime; return n(p * .35 + vec2(t * .25, t * .12)) * .5 + n(p * .9 - vec2(t * .35, -t * .2)) * .3 + n(p * 2.3 + vec2(t * .6, t * .45)) * .2; }
+    void main(){ vec2 p = vW.xz; float e = .15, c = wav(p);
+      vec3 N = normalize(vec3(-(wav(p + vec2(e, 0.)) - c) / e * .45, 1.0, -(wav(p + vec2(0., e)) - c) / e * .45));
+      vec3 V = normalize(cameraPosition - vW); float d = length(cameraPosition - vW);
+      N = normalize(mix(N, vec3(0., 1., 0.), clamp(d / 900.0, 0., .85)));           // ripples flatten into a calm sheen far away
+      float fr = .03 + .97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+      vec3 R = reflect(-V, N); vec3 sky = mix(uSky * .85, uSky * 1.1, clamp(R.y, 0., 1.));
+      vec3 body = mix(uShallow, uDeep, clamp(.4 + n(p * .02) * .6, 0., 1.));
+      vec3 col = mix(body, sky * .8, clamp(fr * 1.1, 0., .65));
+      float sp = pow(max(dot(R, normalize(uSun)), 0.0), 220.0) * 2.2 + pow(max(dot(R, normalize(uSun)), 0.0), 30.0) * .12;
+      col += uSunCol * sp; gl_FragColor = vec4(col, 1.0);
+      #include <colorspace_fragment>
+    }` }); }
 // Greenspace behind the back gate: lawn, 5 mature oaks, and a lake finger curving along the right side
 { const sh = new THREE.Shape(); sh.moveTo(30, -18); sh.bezierCurveTo(36, -30, 34, -60, 44, -84); sh.bezierCurveTo(52, -100, 90, -96, 140, -110); sh.lineTo(140, -18); sh.closePath();
-  const lk = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: '#4d7f91', side: THREE.DoubleSide })); lk.rotation.x = Math.PI / 2; lk.position.y = -.03; scene.add(lk);
+  const lk = new THREE.Mesh(new THREE.ShapeGeometry(sh), waterMat()); lk.rotation.x = Math.PI / 2; lk.position.y = -.03; scene.add(lk);
   const sh2 = new THREE.Shape(); sh2.moveTo(27, -16); sh2.bezierCurveTo(33, -30, 31, -60, 41, -86); sh2.bezierCurveTo(50, -104, 90, -100, 140, -114); sh2.lineTo(140, -16); sh2.closePath();
   const bank = new THREE.Mesh(new THREE.ShapeGeometry(sh2), new THREE.MeshLambertMaterial({ color: '#b9a77c', side: THREE.DoubleSide })); bank.rotation.x = Math.PI / 2; bank.position.y = -.035; scene.add(bank); }
 function lumpy(detail, amp) { // smooth, slightly lumpy sphere (shared vertices get the same offset, normals point outward)
@@ -383,9 +403,10 @@ for (const [x, z, sc] of [[-8, -52, .9], [10, -60, 1.0], [-27, -72, .95], [21, -
 // Round 7: patio slab pattern, lake ripples/glints, hall light, bath wall liner, closet linens, fan pull chain
 { const sl = tex(256, 256, (g, w, h) => { g.fillStyle = '#b8b4aa'; g.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { g.fillStyle = shade('#b8b4aa', (rnd() - .5) * 26) + '99'; g.fillRect(rnd() * w, rnd() * h, 3 + rnd() * 4, 3 + rnd() * 4); } g.fillStyle = '#8c887e'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h); g.fillRect(0, h / 2, w, 2); g.fillRect(w / 2, 0, 2, h); });
   plane(.2, 19.8, -15.8, -.2, .015, tex(256, 256, (g, w, h) => { g.fillStyle = '#bcb9b0'; g.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(rnd() * w, rnd() * h, 12 + rnd() * 30, 10 + rnd() * 24); } g.fillStyle = '#a7a49b'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); }), true, 3);
-  const RP = new THREE.MeshBasicMaterial({ color: '#cfe4ee', transparent: true, opacity: .28, depthWrite: false });
+  const RP = new THREE.MeshBasicMaterial({ color: '#cfe4ee', transparent: true, opacity: .28, depthWrite: false }); RP.visible = false;   // old fake ripple strips hidden: the water shader draws real ripples (loops kept so the random sequence is unchanged)
+
   for (let i = 0; i < 46; i++) { const t = rnd(), zz = -22 - t * 70, xx = 34 + t * 10 + rnd() * 30; const rp = new THREE.Mesh(new THREE.PlaneGeometry(1.5 + rnd() * 4, .12 + rnd() * .15), RP); rp.rotation.x = -Math.PI / 2; rp.position.set(xx, -.02, zz); scene.add(rp); }
-  const SG = new THREE.MeshBasicMaterial({ color: '#fff4d8', transparent: true, opacity: .45, depthWrite: false }); for (let i = 0; i < 14; i++) { const gl = new THREE.Mesh(new THREE.PlaneGeometry(.6 + rnd() * 1.4, .1), SG); gl.rotation.x = -Math.PI / 2; gl.position.set(44 + rnd() * 40, -.015, -50 - rnd() * 45); scene.add(gl); } }
+  const SG = new THREE.MeshBasicMaterial({ color: '#fff4d8', transparent: true, opacity: .45, depthWrite: false }); SG.visible = false; for (let i = 0; i < 14; i++) { const gl = new THREE.Mesh(new THREE.PlaneGeometry(.6 + rnd() * 1.4, .1), SG); gl.rotation.x = -Math.PI / 2; gl.position.set(44 + rnd() * 40, -.015, -50 - rnd() * 45); scene.add(gl); } }
 { const Y = FL2, GW = plaster(mat('#e6e6e3'));
   box(.2, .24, Y, Y + 9, 14.0, 21.5, GW); box(.2, 8.0, Y, Y + 9, 21.46, 21.5, GW); box(7.96, 8.0, Y, Y + 9, 13.2, 15.5, GW); box(7.96, 8.0, Y, Y + 9, 18.2, 21.5, GW); box(4.7, 8.0, Y, Y + 9, 13.16, 13.2, GW);
   for (const z of [24.2]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, .12, 18), new THREE.MeshLambertMaterial({ color: '#fffaf0', emissive: '#fff1d0', emissiveIntensity: .6 })); l.position.set(17, TALL - .08, z); scene.add(l); }
@@ -684,7 +705,8 @@ for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + .2, r = .22; palmC
 }
 for (const [x, z, r] of []) { const rk = new THREE.Mesh(ICO, mat('#b5ab98')); rk.scale.set(r, r * .6, r * .8); rk.position.set(x, r * .3, z); scene.add(rk); } // coral rocks
 // Back wall (7 ft): painted concrete on the left, cream wooden double gate on the right with black hardware
-{ const WH = 7, CW = plaster(mat('#cfcac0'), 1.1), CAP = mat('#e3dfd6'), GC = boards(mat('#eadfc6')), GD = boards(mat('#d6c9ab')), BLK = mat('#161618');
+{ col(-.2, 11.3, -16.5, -15.6, 0); col(19.3, 20.3, -16.5, -15.6, 0);   // the wall is solid except the open gate (x 11.3 to 19.3)
+  const WH = 7, CW = plaster(mat('#cfcac0'), 1.1), CAP = mat('#e3dfd6'), GC = boards(mat('#eadfc6')), GD = boards(mat('#d6c9ab')), BLK = mat('#161618');
   box(-.2, .2, 0, WH, -16, 0, CW); box(19.8, 20.2, 0, WH, -16, 0, CW);                                      // side walls
   for (const [x0, x1] of [[-.2, 5.5], [5.5, 11.1]]) { box(x0 + .1, x1 - .1, .25, WH - .2, -16.12, -15.9, GC); box(x0 + .1, x1 - .1, 1.1, 1.4, -16.18, -15.84, GD); box(x0 + .1, x1 - .1, 5.4, 5.7, -16.18, -15.84, GD); box(x0 + .1, x1 - .1, WH - .2, WH, -16.2, -15.8, GD); }   // two cream painted wood panels
   for (const x of [-.1, 5.5, 11.1]) box(x - .22, x + .22, 0, WH + .25, -16.28, -15.72, GC);                                          // posts
@@ -1518,7 +1540,8 @@ const UP = Object.values(ROOMS).filter(r => r.lvl === 2);
 function surfaces(x, z) { // every floor height the player could stand on at (x,z)
   const out = [];
   if (z >= 50.5 && z < 104 && x > -30 && x < 50) out.push(0);
-  if (x > .4 && x < 19.6 && z > -14.2 && z <= .4) out.push(0);                    // back yard, reached through the open queen-bedroom doors
+  if (x > .4 && x < 19.6 && z > -14.2 && z <= .4) out.push(0);
+  if (x > -40 && x < 28 && z > -95 && z <= -14.2) out.push(0);                   // the lawn and oaks past the back gate, up to the lake edge                    // back yard, reached through the open queen-bedroom doors
   if (x > PARK.x - PARK.hx - 70 && x < PARK.x + PARK.hx + 80 && z > PARK.z - PARK.hz - 62 && z < PARK.z + PARK.hz + 40) out.push(0);   // Snapper Creek Park
   if (COMM.walk(x, z)) { out.push(0); const cu = COMM.up(x, z); if (cu !== null) out.push(cu); }                                              // Pool & Clubhouse compound                       // outdoors: front yard, sidewalk, street
   const sunk = x >= SUNK.x0 && z >= SUNK.z0;
@@ -1602,7 +1625,7 @@ const COMM = await (async () => {
     if (m.map) m.map.anisotropy = 4;
     if (TRANS[n]) { L.transparent = true; L.opacity = TRANS[n]; L.depthWrite = false; o.renderOrder = 2; }
     L.side = (n === 'thatch' || TRANS[n]) ? THREE.DoubleSide : THREE.FrontSide;
-    o.material = L; o.castShadow = false; o.receiveShadow = false; });
+    o.material = n === 'lake' ? waterMat() : L; o.castShadow = false; o.receiveShadow = false; });
   scene.add(gltf.scene);
   for (const [x0, x1, z0, z1] of data.cols) COL.push({ x0, x1, z0, z1, y0: -1, y1: 99 });
   for (const [x0, x1, z0, z1] of data.cols2 || []) COL.push({ x0, x1, z0, z1, y0: 10.2, y1: 20 });                    // 2nd-floor furniture (billiards room)
@@ -1896,6 +1919,7 @@ function frame(t) {
   place(); if ((tick++ % 10) === 0 && !flight) { updateWhere(); refreshHots(); updateStairBtn(); }
   { const pu = 1 + .09 * Math.sin(t / 380); for (const k in HOTS) if (HOTS[k].vis.visible) HOTS[k].vis.scale.set(pu, pu, 1); }
   if (MOOD.refs.skyU) MOOD.refs.skyU.time.value = performance.now() / 1000;
+  WATER_U.uTime.value = t / 1000; { const R = MOOD.refs; if (R && R.dl) { WATER_U.uSun.value.copy(R.dl.position).sub(R.dl.target.position).normalize(); WATER_U.uSunCol.value.copy(R.dl.color); } } WATER_U.uSky.value.set(MOOD.k > .5 ? '#e9c9a4' : '#a9cde8');
   draw(); requestAnimationFrame(frame);
 }
 scene.traverse(o => { if (!o.isMesh || o.userData.node || o.userData.hot || o.material.transparent || o.material.visible === false || o.isSprite) return; if (o.geometry.boundingSphere === null) o.geometry.computeBoundingSphere(); const big = o.geometry.boundingSphere.radius > 150; o.castShadow = !big; o.receiveShadow = true; if (o.material.side !== undefined) o.material.shadowSide = THREE.DoubleSide; });
