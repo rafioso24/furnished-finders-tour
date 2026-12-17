@@ -265,10 +265,9 @@ def iron_fence(ax, c, a0, a1, gaps=(), h=5.0):
             z = s0
             while z <= s1: box(c - .05, c + .05, 0, h, z - .05, z + .05, 'black'); z += .7
             COLS.append([c - .2 + ox, c + .2 + ox, s0 + oz, s1 + oz])
-iron_fence('x', 0, 0, 110, [(52, 58)]); iron_fence('z', 0, 0, 84, []); iron_fence('z', 110, 0, 84, [(38, 46)])
-for gx in (51.2, 58.8): box(gx - .6, gx + .6, 0, 7, -.6, .6, 'stucco', col=True); box(gx - .8, gx + .8, 7, 7.3, -.8, .8, 'white')
-box(51.2, 58.8, 8.3, 11.5, -.15, .15, 'sign'); box(51.2, 51.8, 7, 8.3, -.12, .12, 'white'); box(58.2, 58.8, 7, 8.3, -.12, .12, 'white')
+iron_fence('x', 0, 0, 110);   # back fence by the hot tub is solid: no gate (owner) iron_fence('z', 0, 0, 84, []); iron_fence('z', 110, 0, 84, [(38, 46)])
 try:
+    if True: raise RuntimeError('gate sign removed with the back gate')
     bpy.ops.object.text_add(location=(0, 0, 0)); to = bpy.context.object; to.data.body = 'POOL & CLUBHOUSE'; to.data.size = .95; to.data.align_x = 'CENTER'; to.data.align_y = 'CENTER'
     bpy.ops.object.convert(target='MESH'); me = to.data
     me.transform(Matrix.Translation(Vector((55 + OX, -(OZ - .2), 9.9))) @ Matrix.Rotation(math.radians(90), 4, 'X'))

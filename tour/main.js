@@ -1140,6 +1140,7 @@ box(18.8, 19.8, 4.9, 7.5, 22.4, 28.8, M.cab); frontsZ(22.4, 28.8, 18.8, -1, 4.9,
 box(18, 19.8, 6.1, 6.7, 29, 31.4, mat('#a67c52'));                                                                       // baskets on fridge
 box(18.6, 19.8, 6.7, 7.5, 28.9, 31.9, M.cab);                                                                            // cabinet over fridge
 // bar / peninsula (parallel to the right wall), range in it, raised bar toward the dining side (no stools)
+const __isl0 = scene.children.length;   // built at z 24-31.5, then slid 2.3 ft toward the living room: 36 in clear between it and the end of the hall wall (z 23.3)
 box(12.3, 14.5, 0, 3, 24, 31.5, M.cab); col(12.3, 14.5, 24, 31.5, 1); frontsZ(24, 31.5, 14.5, 1, 0, 3, 1.5);
 box(12.2, 14.6, 3, 3.12, 23.9, 31.6, M.top); box(12.2, 12.5, 3.12, 3.7, 23.9, 31.6, M.cab); box(11.2, 12.6, 3.65, 3.8, 23.9, 31.6, M.top);
 box(11.3, 11.7, 0, 3.7, 31.1, 31.5, M.cab);                                                                              // bar support post
@@ -1153,6 +1154,7 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
   const g = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .8, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#d7e6e4', transparent: true, opacity: .55, side: THREE.DoubleSide })); g.position.set(13.4, 6.1, z); scene.add(g);
   const bu = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd98a' })); bu.position.set(13.4, 6.1, z); scene.add(bu); 
   { const cp = new THREE.Mesh(new THREE.CylinderGeometry(.1, .24, .14, 12), M.black); cp.position.set(13.4, 6.58, z); scene.add(cp); const rg = new THREE.Mesh(new THREE.TorusGeometry(.22, .015, 6, 18), M.steel); rg.rotation.x = Math.PI / 2; rg.position.set(13.4, 5.65, z); scene.add(rg); } }
+xformFrom(__isl0, new THREE.Matrix4().makeTranslation(0, 0, 2.3));
 // Closets on the kitchen back wall, right to left: pantry, 6 in wall, washer/dryer (double-wide slatted bifold), then the wall that comes forward with a slim white storage tower. The hallway is left of that wall.
 { const WH = mat('#f6f4ee'), SEAM = mat('#b9b4a6');
   const bifold = (x0, x1, leaves) => { const w = (x1 - x0) / leaves; box(x0, x1, 0, 6.9, 21.9, 22.2, WH);
@@ -1160,7 +1162,7 @@ for (const z of [25, 27.5, 30]) { box(13.38, 13.42, 6.3, H1, z - .02, z + .02, M
     for (let k = 0; k <= leaves; k++) box(x0 + k * w - .015, x0 + k * w + .015, 0, 6.9, 22.2, 22.27, SEAM);
     for (let k = 0; k < leaves; k += 2) box(x0 + (k + 1) * w - .17, x0 + (k + 1) * w - .06, 3.2, 3.45, 22.27, 22.35, KN); };
   bifold(17.5, 19.9, 2);                                   // pantry
-  bifold(7.4, 9.4, 2);                                     // small closet 2 ft wide, 3 ft deep (its white corner pokes into the bathroom), starts at the hall French door and runs toward the bathroom
+  { box(9.55, 9.65, 0, 6.9, 19.3, 21.3, WH); for (let k = 0; k < 2; k++) louverLeaf('+x', 9.65, 19.32 + k, 20.28 + k, .05, 6.85); box(9.6, 9.72, 6.85, 7.0, 19.25, 21.35, WH); }   // small closet: slatted bifold opens to the HALLWAY 2 ft wide, 3 ft deep (its white corner pokes into the bathroom), starts at the hall French door and runs toward the bathroom
   box(16.9, 17.5, 0, 9, 21.9, 22.2, WH);                   // 6 in wall between them
   bifold(14.0, 16.9, 4);                                   // washer / dryer
   box(13.2, 13.9, 0, 6.9, 21.9, 22.6, WH); box(13.2, 13.9, 6.9, 7.0, 21.9, 22.6, SEAM);   // slim white storage tower
