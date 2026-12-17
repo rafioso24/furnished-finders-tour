@@ -471,15 +471,31 @@ ox = oz = 0.0
 # the ground has holes where the pool basins are, so the water and pool floor show
 POOL_HOLES = [[(x + OX, z + OZ) for x, z in COPE]] + [[(x + OX, z + OZ) for x, z in circ(cx, cz, r + 1)] for cx, cz, r in (KIDS, SPA)]
 flatpoly('ground', [(-1700, -3600), (3000, -3600), (3000, 900), (-1700, 900)], POOL_HOLES, -1.5)
-LAKE_PX = [(418, 362), (446, 388), (452, 440), (472, 500), (486, 560), (560, 568), (650, 566), (662, 500), (668, 420), (692, 320), (715, 314), (742, 322), (744, 400), (758, 470), (800, 530), (868, 566), (862, 596), (720, 626),
-           (716, 700), (722, 780), (780, 812), (900, 820), (1010, 826), (1130, 836), (1250, 832), (1252, 880), (1130, 884), (1000, 880), (900, 872), (820, 890), (800, 960), (790, 1030), (715, 1030), (690, 985), (610, 940),
-           (560, 900), (500, 890), (440, 885), (420, 870), (470, 860), (520, 835), (590, 820), (582, 700), (530, 690), (470, 670), (400, 655), (310, 640), (225, 620), (228, 580), (250, 540), (330, 520), (380, 470), (400, 400)]
-LAKE = [MAPW(*p) for p in LAKE_PX]
+# Lake, canals and homes traced from the owner's satellite map (2184 x 1054 px). The house pin sits at (730, 975);
+# the pool is at (1035, 245), which puts the scale at 1.63 ft per pixel with north up (-z) and east right (+x).
+def MAP2(px, py): return (HOUSE[0] + (px - 730) * 1.63, HOUSE[1] + (py - 975) * 1.63)
+LAKE_PX = [(795, 478), (812, 520), (825, 600), (850, 640), (995, 640), (1003, 590), (1020, 500), (1035, 440), (1055, 450), (1066, 520), (1082, 600), (1110, 640),
+           (1150, 650), (1150, 700), (1050, 705), (1045, 780), (1050, 850), (1100, 862), (1300, 870), (1500, 860), (1700, 830), (1850, 770), (1935, 620), (1955, 460),
+           (2010, 455), (1995, 600), (1935, 760), (1860, 835), (1720, 890), (1500, 915), (1300, 922), (1125, 918), (1122, 1054), (1080, 1054), (1080, 950), (790, 948),
+           (790, 915), (940, 905), (945, 705), (640, 702), (625, 665), (650, 615), (740, 565), (780, 505)]
+CREEK_PX = [(1190, 0), (1295, 0), (1480, 175), (1700, 320), (1960, 425), (2184, 462), (2184, 545), (1965, 500), (1690, 385), (1450, 235), (1250, 80)]   # Snapper Creek canal
+LAKE = [MAP2(*p) for p in LAKE_PX]; CREEK = [MAP2(*p) for p in CREEK_PX]
+flatpoly('lake', CREEK, [], -.5)
 flatpoly('lake', LAKE, [], -.5)   # layers sit 1 ft apart: the tour uses a normal depth buffer, so thin gaps would flicker at long range
-RECTS = [(445, 325, 525, 460), (590, 340, 650, 460), (490, 480, 640, 560), (745, 315, 820, 400), (770, 410, 850, 545), (850, 300, 985, 370), (930, 395, 1000, 470), (925, 560, 995, 620), (1110, 60, 1190, 205),
-         (1120, 340, 1180, 480), (1125, 505, 1185, 625), (725, 630, 800, 780), (860, 740, 990, 800), (830, 610, 880, 690), (165, 640, 320, 700), (330, 650, 470, 700), (515, 690, 590, 840), (375, 815, 480, 870),
-         (250, 770, 305, 910), (395, 920, 530, 975), (545, 920, 700, 975), (265, 160, 420, 230), (425, 150, 550, 220), (60, 20, 190, 80), (900, 960, 1050, 1010), (860, 905, 1010, 960)]
-
+# (x0, y0, x1, y1, roof) in map pixels: orange-roof KendallTown rows west and around the lake, grey-roof blocks east, single homes beyond
+O, G, T = 'roof_o', 'roof_g', 'roof_t'
+RECTS = [(662, 298, 780, 352, O), (800, 298, 890, 352, O), (180, 375, 295, 420, O), (325, 370, 465, 410, O), (480, 365, 560, 420, O), (325, 425, 465, 470, O), (480, 430, 560, 475, O),
+         (85, 410, 175, 470, O), (230, 450, 300, 500, O), (305, 510, 420, 560, O), (430, 520, 540, 570, O), (310, 575, 420, 620, O), (100, 520, 215, 580, O), (100, 600, 215, 650, O),
+         (680, 470, 770, 540, O), (580, 560, 690, 640, O), (810, 445, 880, 560, O), (955, 440, 1015, 555, O), (850, 580, 990, 640, O), (1070, 435, 1110, 640, O), (1115, 520, 1160, 640, O),
+         (1160, 425, 1280, 480, O), (1225, 500, 1290, 640, O), (1225, 650, 1290, 850, O), (1060, 705, 1140, 835, G), (1160, 700, 1220, 780, O), (1170, 800, 1280, 860, O),
+         (575, 705, 700, 760, O), (710, 705, 850, 770, O), (860, 710, 935, 840, O), (90, 690, 200, 760, O), (240, 690, 330, 800, O), (340, 690, 440, 780, O), (440, 680, 520, 760, O),
+         (80, 870, 220, 920, O), (250, 840, 380, 900, O), (420, 800, 520, 880, O), (570, 800, 620, 900, O), (650, 820, 700, 900, O), (720, 830, 860, 900, O), (640, 960, 1010, 1010, O),
+         (1140, 950, 1200, 1000, T), (90, 940, 210, 1000, O), (220, 960, 350, 1010, O), (360, 950, 480, 1000, O), (500, 980, 620, 1040, O),
+         (1390, 450, 1460, 580, G), (1400, 600, 1460, 700, G), (1540, 460, 1660, 500, G), (1575, 530, 1700, 580, G), (1545, 625, 1670, 670, G), (1660, 350, 1790, 420, G), (1780, 420, 1890, 520, G),
+         (1760, 530, 1860, 640, G), (1680, 670, 1790, 770, G), (1560, 740, 1650, 800, G), (1380, 220, 1450, 330, G), (1490, 250, 1550, 320, G), (1560, 290, 1660, 360, G), (1440, 800, 1560, 840, G),
+         (70, 80, 120, 160, G), (160, 60, 260, 110, G), (300, 20, 380, 150, G), (380, 190, 430, 230, G), (470, 190, 600, 230, G), (530, 20, 590, 140, G), (640, 100, 700, 210, G), (730, 180, 860, 220, G),
+         (720, 0, 780, 60, G), (810, 20, 860, 170, G), (150, 200, 300, 240, G), (1900, 0, 1990, 80, T), (2000, 80, 2100, 200, G), (2100, 230, 2160, 300, T), (2030, 320, 2110, 380, G),
+         (1700, 780, 1780, 840, G), (1800, 820, 1880, 880, T), (1900, 900, 1990, 960, G), (2000, 960, 2100, 1020, T), (1960, 550, 2040, 620, G), (2100, 600, 2170, 660, T), (1600, 950, 1700, 1000, G), (1450, 930, 1530, 980, G)]
 mk('concrete', '#d3d0c8'); mk('clere', '#262c30')
 def prism_poly(name, P, poly, ua, ub, center):
     """Extrude a polygon given in (depth, y) between u=ua and u=ub. P(u, d, y) maps to world (x, y, z)."""
@@ -510,17 +526,16 @@ def split_roof(x0, x1, z0, z1, mat_roof):
     for k in range(n + 1):
         u = k * w; prism_poly('concrete', P, poly, u - .5, u + .5, ctr)
 BLD = []
-for (a, b, c, d) in RECTS:
-    x0, z0 = MAPW(a, b); x1, z1 = MAPW(c, d); cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+for (a, b, c, d, roof) in RECTS:
+    x0, z0 = MAP2(a, b); x1, z1 = MAP2(c, d); cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     if math.hypot(cx - HOUSE[0], cz - HOUSE[1]) < 330: continue
     if COMM_BOUNDS[0] < cx < COMM_BOUNDS[1] and COMM_BOUNDS[2] < cz < COMM_BOUNDS[3]: continue
-    if inside((cx, cz), LAKE): continue
-    roof = random.choice(['roof_o', 'roof_o', 'roof_g', 'roof_t'])
+    if inside((cx, cz), LAKE) or inside((cx, cz), CREEK): continue
     box(x0, x1, 0, 17, z0, z1, 'wall_c'); split_roof(x0, x1, z0, z1, roof); BLD.append((x0, x1, z0, z1))
 nt = 0
-while nt < 420:
-    px, py = random.uniform(120, 1230), random.uniform(60, 1020); x, z = MAPW(px, py)
-    if inside((x, z), LAKE) or math.hypot(x - HOUSE[0], z - HOUSE[1]) < 260: continue
+while nt < 520:
+    px, py = random.uniform(40, 2180), random.uniform(0, 1050); x, z = MAP2(px, py)
+    if inside((x, z), LAKE) or inside((x, z), CREEK) or math.hypot(x - HOUSE[0], z - HOUSE[1]) < 260: continue
     if COMM_BOUNDS[0] - 20 < x < COMM_BOUNDS[1] + 20 and COMM_BOUNDS[2] - 20 < z < COMM_BOUNDS[3] + 20: continue
     if any(b[0] - 6 < x < b[1] + 6 and b[2] - 6 < z < b[3] + 6 for b in BLD): continue
     s = random.uniform(11, 20); blob(random.choice(['tree1', 'tree2', 'tree3']), x, s * .9, z, s, s * .9, s); nt += 1
@@ -558,7 +573,8 @@ spots = [
     dict(id='cgame', name='Game room', photos=[26], at=[65 + OX, 89 + OZ, math.pi + .45]),
 ]
 regions = [['cbil', 10 + OX, 55 + OX, 84 + OZ, 114 + OZ], ['cgame', 55 + OX, 100 + OX, 84 + OZ, 114 + OZ], ['ctennis', 118 + OX, 280 + OX, 0 + OZ, 100 + OZ], ['cpool', -10 + OX, 118 + OX, -45 + OZ, 84 + OZ], ['clobby', 10 + OX, 55 + OX, 84 + OZ, 114 + OZ, 1]]
-flight = [[13.1, 5.4, -12], [60, 80, -90], [*MAPW(500, 800)[:1], 150, MAPW(500, 800)[1]], [*MAPW(600, 640)[:1], 170, MAPW(600, 640)[1]], [*MAPW(690, 450)[:1], 150, MAPW(690, 450)[1]],
-          [55 + OX, 110, 190 + OZ], [55 + OX, 70, 140 + OZ], [55 + OX, 42, 112 + OZ], [55 + OX, 26, 78 + OZ], [55 + OX, 12, 40 + OZ], [55 + OX, 5.4, 5 + OZ]]
+# Flight as the crow flies: climb out of the back yard, then one straight line to the pool gate, descending at the end
+_A, _B = (13.1, -12.0), (55 + OX, -14 + OZ)
+flight = [[13.1, 5.4, -12]] + [[_A[0] + (_B[0] - _A[0]) * t, h, _A[1] + (_B[1] - _A[1]) * t] for t, h in ((.04, 45), (.15, 140), (.4, 175), (.65, 160), (.85, 90), (.95, 35))] + [[55 + OX, 12, -6 + OZ], [55 + OX, 5.4, 5 + OZ]]
 json.dump(dict(cols=COLS, cols2=COLS2, colsy=COLSY, nodes=NODES, edges=EDGES, spots=spots, regions=regions, palms=PALMS, flight=flight, bounds=[-40 + OX, 300 + OX, -60 + OZ, 140 + OZ]), open(os.path.join(OUT, 'community.json'), 'w'))
 print('DONE meshes', len(BM), 'cols', len(COLS), 'buildings', len(BLD))
