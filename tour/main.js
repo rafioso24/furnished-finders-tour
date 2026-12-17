@@ -420,9 +420,14 @@ for (let i = 0; i < 16; i++) { if (i > 10) continue; const sx = -30 + i * 3.4, b
 { const Y = FL2; box(.2, 8.0, TALL - 1.1, TALL, 6.2, 7.6, mat('#eeebe3')); box(.2, 8.0, TALL - 1.15, TALL - 1.1, 6.15, 7.65, mat('#d9d4c6'));   // closet soffit beam (photo 11)
   for (const z0 of [5.4, 14.3]) { box(19.18, 19.22, Y + 3.5, Y + 3.9, z0 + .83, z0 + .87, mat('#c9a14a')); box(19.1, 19.3, Y + 3.9, Y + 4.0, z0 + .75, z0 + .95, mat('#c9a14a')); box(19.0, 19.4, Y + 2.2, Y + 2.25, z0 + .65, z0 + 1.05, mat('#a9a79f')); }
   box(13.15, 19.7, Y + 1.95, Y + 1.98, 7.55, 13.85, mat('#f7f3e8')); box(13.4, 14.0, Y + 1.97, Y + 2.0, 7.55, 13.85, mat('#cfc9ba')); }
-// Roof (photos: Street View). Two shed lines face the street with a dark clerestory band between them (the loft "skylight"), then one slope runs down the back from the apex.
+// Roof (photos: Street View). Two shed lines face the street with a clear clerestory glass band between them (the loft "skylight"), then one slope runs down the back from the apex.
 let SHG = null; const mkSHG = () => tex(128, 128, (g, w, h) => { g.fillStyle = '#5c4d42'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { g.fillStyle = 'rgba(20,14,10,.35)'; g.fillRect(0, y, w, 1.5); for (let x = (y / 8 % 2) * 8; x < w; x += 16) g.fillRect(x, y, 1, 8); } for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '255,235,210' : '20,14,10'},${.03 + rnd() * .06})`; g.fillRect(rnd() * w, rnd() * h, 3, 2); } });
+// Clear clerestory glass: pale sky reflected in the top, a soft blue-grey below, two faint diagonal glints. Shared by every roof on the street and the community roofs.
+let CLG = null; const mkCLG = () => new THREE.MeshLambertMaterial({ emissive: '#7fa6ba', emissiveIntensity: .35, map: tex(512, 64, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#eef6fa'); gr.addColorStop(.45, '#b9d4e1'); gr.addColorStop(1, '#8eb0c2'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.22)'; for (const x of [60, 210, 330, 450]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 26, 0); g.lineTo(x - 6, h); g.lineTo(x - 32, h); g.closePath(); g.fill(); } }) });
 function roofShell(x0, x1, zF, zB, yb, rs = 1, detail = true) {
+  if (!CLG) CLG = mkCLG();
   if (!SHG) SHG = mkSHG();
   const R = zF - zB, zA = detail ? 35.2 : zF - .17 * R, zP = detail ? 25 : zF - .5 * R, yA = yb + (detail ? 3.7 : 2.3) * rs, yB = yb + (detail ? 6.1 : 5.0) * rs, yP = yb + (detail ? 7.9 : 7.4) * rs, zE = zB - .6, yE = yb + .4 * rs, zO = zF + .9;
   const yBa = yB + (yP - yB) * (.7 / (zA + .7 - zP)), W = x1 - x0;
@@ -431,8 +436,8 @@ function roofShell(x0, x1, zF, zB, yb, rs = 1, detail = true) {
   const sh = new THREE.Shape([[zO, yb], [zA, yA], [zA, yBa], [zP, yP], [zE, yE], [zE, yb]].map(([z, y]) => new THREE.Vector2(-z, y)));
   const capM = new THREE.MeshLambertMaterial({ color: '#f3e8cc', side: THREE.DoubleSide });
   for (const x of [x0, x1]) { const cg = new THREE.ShapeGeometry(sh); cg.rotateY(Math.PI / 2); const c = new THREE.Mesh(cg, capM); c.position.x = x; scene.add(c); }
-  const wg = new THREE.BoxGeometry(W, yBa - yA, .12); const wm = new THREE.Mesh(wg, new THREE.MeshLambertMaterial({ color: '#2a3033' })); wm.position.set((x0 + x1) / 2, (yA + yBa) / 2, zA); scene.add(wm);   // dark clerestory glass
-  if (detail) { for (let x = x0 + 1; x < x1 - .9; x += .75) box(x, x + .08, yA + .2, yB - .1, zA + .06, zA + .12, mat('#12161a'));   // vertical louver bars
+  const wg = new THREE.BoxGeometry(W, yBa - yA, .12); const wm = new THREE.Mesh(wg, CLG); wm.position.set((x0 + x1) / 2, (yA + yBa) / 2, zA); scene.add(wm);   // clear clerestory glass
+  if (detail) { for (let x = x0 + 1; x < x1 - .9; x += .75) box(x, x + .08, yA + .2, yB - .1, zA + .06, zA + .12, mat('#3a3f45'));   // vertical mullions
     box(x0 - .1, x1 + .1, yb - .1, yb + .35, zO - .2, zO + .1, FAS); box(x0 - .1, x1 + .1, yB - .35, yB + .1, zA + .5, zA + .85, FAS); } }
 // Far lake shore (photo 28): grass bank, rows of white two-story townhomes with dark windows and balconies, palms, a dock
 { const WHT = plaster(mat('#f1f0ec'), 1.3), DKW = mat('#25282d'), RF = mat('#cfcdc6');
@@ -1632,6 +1637,7 @@ const COMM = await (async () => {
     if (m.map) m.map.anisotropy = 4;
     if (TRANS[n]) { L.transparent = true; L.opacity = TRANS[n]; L.depthWrite = false; o.renderOrder = 2; }
     L.side = (n === 'thatch' || TRANS[n]) ? THREE.DoubleSide : THREE.FrontSide;
+    if (n === 'clere') { if (!CLG) CLG = mkCLG(); o.material = CLG; o.castShadow = o.receiveShadow = false; return; }   // community roofs: the same clear clerestory glass as the street
     o.material = n === 'lake' ? waterMat() : L; o.castShadow = false; o.receiveShadow = false; });
   scene.add(gltf.scene);
   for (const [x0, x1, z0, z1] of data.cols) COL.push({ x0, x1, z0, z1, y0: -1, y1: 99 });

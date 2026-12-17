@@ -495,7 +495,7 @@ RECTS = [(662, 298, 780, 352, O), (800, 298, 890, 352, O), (180, 375, 295, 420, 
          (70, 80, 120, 160, G), (160, 60, 260, 110, G), (300, 20, 380, 150, G), (380, 190, 430, 230, G), (470, 190, 600, 230, G), (530, 20, 590, 140, G), (640, 100, 700, 210, G), (730, 180, 860, 220, G),
          (720, 0, 780, 60, G), (810, 20, 860, 170, G), (150, 200, 300, 240, G), (1900, 0, 1990, 80, T), (2000, 80, 2100, 200, G), (2100, 230, 2160, 300, T), (2030, 320, 2110, 380, G),
          (1700, 780, 1780, 840, G), (1800, 820, 1880, 880, T), (1900, 900, 1990, 960, G), (2000, 960, 2100, 1020, T), (1960, 550, 2040, 620, G), (2100, 600, 2170, 660, T), (1600, 950, 1700, 1000, G), (1450, 930, 1530, 980, G)]
-mk('concrete', '#d3d0c8'); mk('clere', '#262c30')
+mk('concrete', '#d3d0c8'); mk('clere', '#b9d4e1')   # clear clerestory glass (the tour swaps in its own glass material)
 def prism_poly(name, P, poly, ua, ub, center):
     """Extrude a polygon given in (depth, y) between u=ua and u=ub. P(u, d, y) maps to world (x, y, z)."""
     lo = [P(ua, d, y) for d, y in poly]; hi = [P(ub, d, y) for d, y in poly]
@@ -504,7 +504,7 @@ def prism_poly(name, P, poly, ua, ub, center):
         j = (i + 1) % len(poly); face(name, [lo[i], lo[j], hi[j], hi[i]], center=center)
 
 def split_roof(x0, x1, z0, z1, mat_roof):
-    """Each house gets two shed lines on the street side with a dark clerestory band between them, then one slope down the back.
+    """Each house gets two shed lines on the street side with a clear clerestory glass band between them, then one slope down the back.
     Concrete dividers between houses and at both ends rise 1.4 ft above the roofline."""
     alongx = (x1 - x0) >= (z1 - z0)
     L, D = (x1 - x0, z1 - z0) if alongx else (z1 - z0, x1 - x0)
