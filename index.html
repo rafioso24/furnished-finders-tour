@@ -46,7 +46,33 @@ button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:po
 #load b{font:400 30px Georgia,serif}
 #load small{display:block;letter-spacing:3px;text-transform:uppercase;font-size:11px;margin-top:10px}
 #help{position:absolute;z-index:4;left:50%;top:70px;transform:translateX(-50%);color:#fff;background:#0006;border-radius:999px;padding:6px 14px;font-size:12px;transition:opacity 1s;pointer-events:none}
-@media(max-width:640px){#title small{display:none}#where{top:calc(var(--edge) + 54px)}.hide-m{display:none}}
+.pill.icon{width:var(--sz);padding:0;justify-content:center;font-size:19px}
+#helpbtn{left:var(--edge);top:calc(var(--edge) + 62px)}#infobtn{left:calc(var(--edge) + var(--sz) + 10px);top:calc(var(--edge) + 62px);font:italic 700 19px Georgia,serif}
+#resetv{right:calc(var(--edge) + 124px);bottom:var(--edge)}#fsbtn{right:calc(var(--edge) + 124px + var(--sz) + 10px);bottom:var(--edge)}
+#note{opacity:0;transition:opacity .3s}#note.show{opacity:1}
+#pad{display:none}
+@media(pointer:coarse){#pad{display:block}#pad button{width:48px;height:48px}#pad [data-k=f]{left:32px;top:2px}#pad [data-k=l]{left:2px;top:32px}#pad [data-k=r]{right:2px;top:32px}#pad [data-k=b]{left:32px;bottom:2px}}
+@media(pointer:fine){#resetv{right:var(--edge)}#fsbtn{right:calc(var(--edge) + var(--sz) + 10px)}}
+#helpcard{position:absolute;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);background:var(--paper);border-radius:20px;padding:20px 24px;box-shadow:0 8px 40px #0007;width:min(86vw,340px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#helpcard.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+#helpcard b{font:600 18px Georgia,serif;display:block;margin-bottom:10px}#helpcard ol{margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7}#helpcard li span{font-weight:700}
+#helpcard .pill{background:#1d2420;color:#fff;margin:0 auto}
+#ringtip{position:absolute;z-index:7;left:0;top:0;background:#000b;color:#fff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap}
+#ringtip.on{opacity:1}
+#infocard{position:absolute;z-index:6;left:50%;bottom:calc(var(--edge) + 76px);transform:translate(-50%,12px);display:flex;gap:12px;align-items:center;background:var(--paper);border-radius:16px;padding:10px 14px 10px 10px;box-shadow:0 4px 20px #0005;width:min(88vw,380px);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+#infocard.open{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#infocard img{width:90px;height:68px;object-fit:cover;border-radius:10px}#infocard b{font-size:14px}#infocard p{margin:3px 0 0;font-size:12.5px;line-height:1.35}
+#infocard button{position:absolute;top:2px;right:6px;width:32px;height:32px;font-size:14px}
+#menu button.active{outline:3px solid #f2b84b;outline-offset:-3px}
+:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+#where{font-size:14px;background:#000000d9}
+@media(max-width:640px){#title{max-width:calc(100vw - 2*var(--edge) - 60px)}#title b{font-size:16px}#title small{display:none}#where{top:calc(var(--edge) + 54px);font-size:13px}
+ #book{width:var(--sz);padding:0;justify-content:center;font-size:0}#book::before{content:"↗";font-size:20px}
+ #bl{bottom:var(--edge)}#bc{left:calc(var(--edge) + 118px);transform:none;bottom:var(--edge)}#bc.float{max-width:calc(100vw - 2*var(--edge) - 118px - 130px)}#pbtn{font-size:13px;padding:0 12px}
+ #resetv,#fsbtn{bottom:calc(var(--edge) + 124px)}#resetv{right:var(--edge)}#fsbtn{right:calc(var(--edge) + var(--sz) + 10px)}
+ #helpbtn,#infobtn{top:calc(var(--edge) + 112px)}#help{top:calc(var(--edge) + 168px)}#menu{bottom:calc(var(--edge) + 56px)}.hide-m{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -54,7 +80,7 @@ button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:po
 <div id="title" class="float"><b>2BR Townhome w/ Pool &amp; Gym</b><small>Miami, FL · 3D walkthrough</small></div>
 <div id="where" class="float">Living room</div>
 <a id="book" class="float pill" href="https://www.furnishedfinder.com/property/1066830_1" target="_blank" rel="noopener">Book on Furnished Finder ↗</a>
-<div id="help">Drag to look · W A S D or the pad to walk</div>
+<div id="help">Drag to look · W A S D to walk · tap a ring to go there</div>
 <div id="menu"></div>
 <div id="bl" class="float"><button class="pill" id="mbtn">☰ Rooms</button></div>
 <div id="bc" class="float"><button class="pill" id="pbtn">▣ Photos of this room</button></div>
@@ -63,5 +89,6 @@ button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:po
 <div id="gal"><button class="x" id="gx">✕</button><button class="p" id="gp">‹</button><img id="gi" alt=""><button class="n" id="gn">›</button><div class="cap" id="gc"></div></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <script type="module" src="main.js"></script>
+<script type="module" src="ui.js"></script>
 </body>
 </html>
