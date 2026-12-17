@@ -1234,9 +1234,7 @@ xformFrom(__isl0, new THREE.Matrix4().makeTranslation(0, 0, 2.3));
     col(.2, .5, .3, 7.4, 1); }
   // photo 12 clutter near the closet: a cardboard box (the black floor fan was removed on request)
   { box(.6, 2.0, 0, 1.1, 11.3, 12.5, mat('#b99a6a')); box(.6, 2.0, 1.1, 1.15, 11.3, 12.5, mat('#a8895a')); }
-  // map on the back wall left of the French doors
-  { const mp = tex(256, 160, (g, w, h) => { g.fillStyle = '#1f3a5f'; g.fillRect(0, 0, w, h); const cs = ['#d9b24a', '#b9503c', '#4f7a5c', '#8d5a9e', '#e8873a', '#6aa0d0']; for (let i = 0; i < 40; i++) { g.fillStyle = cs[i % 6]; g.fillRect((i % 8) * 30 + 8 + (i * 7 % 9), Math.floor(i / 8) * 26 + 10, 22 + (i % 3) * 3, 18); } });
-    box(1.0, 4.3, 3.8, 6.0, .2, .3, mat('#a6773a')); const mm = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.9), new THREE.MeshBasicMaterial({ map: mp })); mm.position.set(2.65, 4.9, .31); scene.add(mm); }
+  // (map on the back wall left of the French doors removed on request)
   // (kids play table and chairs removed on request)
   // woven rug: cream field with a tan lattice and brown cross motifs, tan border with small crosses, fringe at both ends
   { const rg = tex(768, 576, (g, w, h) => { g.fillStyle = '#b79b6a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ece2ca'; g.fillRect(14, 14, w - 28, h - 28); g.fillStyle = '#c9ae7c'; g.fillRect(34, 34, w - 68, h - 68); g.fillStyle = '#efe6d0'; g.fillRect(48, 48, w - 96, h - 96);
