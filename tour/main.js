@@ -1266,14 +1266,13 @@ xformFrom(__isl0, new THREE.Matrix4().makeTranslation(0, 0, 2.3));
       for (let i = 1; i < 3; i++) { const x = a + (b - a) * i / 3; box(x - .025, x + .025, .14, 6.7, -.05, .07, W); }
       for (let j = 1; j < 6; j++) { const y = .14 + (6.7 - .14) * j / 6; box(a, b, y - .025, y + .025, -.05, .07, W); } }
     box(7.95, 8.1, 0, 6.85, -.08, .1, W); box(11.9, 12.05, 0, 6.85, -.08, .1, W);                                                    // hinge-side jambs of the open doors
-    for (const [hx, d] of [[8.0, 1], [12.0, -1]]) {                                                                                   // each leaf swung 90 degrees into the room, 2 ft wide
-      const x0 = d > 0 ? hx + .02 : hx - .14, x1 = x0 + .12, z0 = .35, z1 = 2.35;
-      box(x0, x1, 0, 6.8, z0, z0 + .16, W); box(x0, x1, 0, 6.8, z1 - .16, z1, W); box(x0, x1, 0, .5, z0, z1, W); box(x0, x1, 6.4, 6.8, z0, z1, W);
-      box(x0 + .03, x1 - .03, .5, 6.4, z0 + .16, z1 - .16, GL);
-      box(x0 + .02, x1 - .02, .5, 6.4, (z0 + z1) / 2 - .025, (z0 + z1) / 2 + .025, W);
-      for (let j = 1; j < 6; j++) { const y = .5 + 5.9 * j / 6; box(x0 + .02, x1 - .02, y - .025, y + .025, z0 + .16, z1 - .16, W); }
-      const kx = d > 0 ? x1 : x0; box(kx - .02 + d * .02, kx + .02 + d * .06, 3.0, 3.1, z1 - .3, z1 - .2, BRS);
-      col(x0 - .05, x1 + .05, z0, z1, 1); } }
+    for (const [hx, d] of [[8.0, 1], [12.0, -1]]) {                                                                                   // each 2 ft leaf swung all the way open, folded flat against the inside of its fixed panel
+      const xa = d > 0 ? hx - 2 : hx, xb = xa + 2, z0 = .22, z1 = .34;
+      box(xa, xa + .16, 0, 6.8, z0, z1, W); box(xb - .16, xb, 0, 6.8, z0, z1, W); box(xa, xb, 0, .5, z0, z1, W); box(xa, xb, 6.4, 6.8, z0, z1, W);
+      box(xa + .16, xb - .16, .5, 6.4, z0 + .03, z1 - .03, GL);
+      box((xa + xb) / 2 - .025, (xa + xb) / 2 + .025, .5, 6.4, z0 + .02, z1 - .02, W);
+      for (let j = 1; j < 6; j++) { const y = .5 + 5.9 * j / 6; box(xa + .16, xb - .16, y - .025, y + .025, z0 + .02, z1 - .02, W); }
+      const kx = d > 0 ? xa + .3 : xb - .3; box(kx - .05, kx + .05, 3.0, 3.1, z1, z1 + .08, BRS); } }
   // roller shades on the French doors
   box(5.1, 14.9, 6.5, 7.0, .2, .3, mat('#eeebe2')); box(5.1, 14.9, 6.45, 6.5, .2, .32, mat('#d9d4c6'));   // shades rolled up at the top so the backyard shows
   // modern ceiling fan: brushed hub with light drum, three dark blades
