@@ -484,7 +484,7 @@ for (const gx of [13.1, 19.45]) { const IR = mat('#141416');
   box(gx - .06, gx + .06, 3.5, 4.2, 63.6, 64.4, IR); box(gx - .05, gx + .05, 2.6, 5.9, 63.95, 64.05, IR); box(gx - .05, gx + .05, 4.15, 4.25, 63.2, 64.8, IR); }   // center bar ties the medallion to the rails
 box(0, 16, 9.6, 10.1, 50.0, 51.7, FAS); box(0, 20, 17.2, 17.8, 50.0, 51.7, FAS);   // fascia starts at the outer wall face so no orange shows inside
 // tall landing window on the front wall (photos 4, 6): roller shade half down
-box(15.7, 19.6, 12.6, 16.3, 49.72, 49.78, mat('#efebe0')); box(15.6, 19.7, 16.2, 16.5, 49.62, 49.8, mat('#f4f1ea')); box(15.7, 19.6, 12.45, 12.6, 49.66, 49.8, mat('#d9d4c6')); roofShell(0, 20, 50.5, -.5, TALL); box(15.2, 16.2, 0, TALL, 49.7, 50.9, STUC);   // brown fascia bands, parapet, white pier
+box(15.7, 19.6, 10.2, 16.3, 49.72, 49.78, mat('#efebe0', { transparent: true, opacity: .8 })); box(15.6, 19.7, 16.2, 16.5, 49.62, 49.8, mat('#f4f1ea')); box(15.7, 19.6, 10.05, 10.2, 49.66, 49.8, mat('#d9d4c6'));   // sheer roller shade mostly down roofShell(0, 20, 50.5, -.5, TALL); box(15.2, 16.2, 0, TALL, 49.7, 50.9, STUC);   // brown fascia bands, parapet, white pier
 // Street-side details from photo 17: limestone rocks at the base of the bougainvillea, a green utility box, a black house-number plaque on the gate pier
 { const RK = mat('#a9a392'), RK2 = mat('#8f8a7a');
   [[3.2, 66.9, .9], [4.4, 67.2, .7], [5.7, 66.9, 1.0], [7.0, 67.3, .6], [8.3, 66.95, .8], [9.5, 67.25, .65], [10.7, 66.9, .75]].forEach(([x, z, s], i) => { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s * .6, 0), i % 2 ? RK : RK2); r.position.set(x, s * .3, z); r.scale.y = .65; r.rotation.set(i, i * 2, 0); scene.add(r); });
