@@ -1326,7 +1326,7 @@ xformFrom(__isl0, new THREE.Matrix4().makeTranslation(0, 0, 2.3));
     box(4.56, 4.62, 3.0, 4.3, 15.32, 15.38, SS); box(4.56, 4.95, 4.2, 4.3, 15.3, 15.4, SS); }
   // shower curtain: white fabric in soft folds with a grey band at the bottom, hung from the rod across the stall entrance, pulled mostly closed
   { const CW = cloth(new THREE.MeshLambertMaterial({ color: '#f5f4ef', side: THREE.DoubleSide }), 1.4), BND = new THREE.MeshLambertMaterial({ color: '#aab6bd', side: THREE.DoubleSide });
-    const z0 = 14.3, z1 = 15.65, n = 14, sh = new THREE.Shape(); sh.moveTo(0, 0);
+    const z0 = 13.8, z1 = 15.68, n = 18, sh = new THREE.Shape(); sh.moveTo(0, 0);
     for (let i = 1; i <= n * 4; i++) { const t = i / (n * 4); sh.lineTo(t * (z1 - z0), Math.sin(t * n * Math.PI * 2) * .07); } for (let i = n * 4; i >= 0; i--) { const t = i / (n * 4); sh.lineTo(t * (z1 - z0), Math.sin(t * n * Math.PI * 2) * .07 + .02); }
     for (const [y0, y1, m] of [[.55, 1.9, BND], [1.9, 6.75, CW]]) { const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.rotateY(-Math.PI / 2); const me = new THREE.Mesh(g, m); me.position.set(7.62, y0, z0); scene.add(me); }
     for (let k = 0; k < 10; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(.06, .012, 6, 12), mat('#c9cdd1')); r.position.set(7.62, 6.85, z0 + k * (z1 - z0) / 9); r.rotation.y = Math.PI / 2; scene.add(r); } }
@@ -1336,7 +1336,7 @@ xformFrom(__isl0, new THREE.Matrix4().makeTranslation(0, 0, 2.3));
   box(.2, .35, 4.2, 4.3, 16, 17.6, CH); box(.22, .3, 2.6, 4.2, 16.2, 17.4, mat('#a9c9cf'));
   { const SSL = mat('#b8bcc0');   // photo 14/15 accessories: toilet paper holder + roll, folding step stool, nickel towel ring with a blue hand towel, toilet seat ring and bowl shadow
     box(3.85, 4.15, 2.2, 2.26, 13.76, 13.95, SSL); { const tp = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .35, 14), mat('#f7f6f1')); tp.rotation.z = Math.PI / 2; tp.position.set(4.0, 2.3, 13.95); scene.add(tp); }
-    box(6.0, 6.7, 0, .12, 18.6, 19.3, mat('#4b4d52')); box(6.0, 6.7, .12, .55, 18.6, 18.75, mat('#7b7e84')); box(6.0, 6.7, .55, .65, 18.6, 19.3, mat('#9a9da3'));
+    // (step stool removed on request)
     { const rg = new THREE.Mesh(new THREE.TorusGeometry(.28, .03, 8, 20), SSL); rg.rotation.y = Math.PI / 2; rg.position.set(9.1, 3.6, 18.65); scene.add(rg); }
     box(9.0, 9.12, 2.0, 3.6, 18.4, 18.9, mat('#a9c9cf')); box(9.0, 9.12, 1.9, 2.2, 18.45, 18.85, mat('#9bbcc3'));
     { const sr = new THREE.Mesh(new THREE.TorusGeometry(.55, .06, 8, 24), fab('#fbfaf6')); sr.rotation.x = Math.PI / 2; sr.position.set(3, 1.45, 15); scene.add(sr); } }
