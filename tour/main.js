@@ -1296,12 +1296,10 @@ xformFrom(__isl0, new THREE.Matrix4().makeTranslation(0, 0, 2.3));
     box(5.9, 9.2, 0, 7.2, 21.44, 21.5, ST); box(9.14, 9.2, 0, 7.2, 19.5, 21.5, ST);
     for (let y = 1.2; y < 7; y += 1.2) { box(5.9, 9.2, y - .015, y + .015, 21.42, 21.45, SG); box(9.12, 9.15, y - .015, y + .015, 19.5, 21.5, SG); }
     for (let i = 0; i < 33; i++) box(5.9 + i * .1, 6.0 + i * .1, 4.5, 4.65, 21.41, 21.45, MB[i * 3 % 4]); for (let i = 0; i < 20; i++) box(9.11, 9.15, 4.5, 4.65, 19.5 + i * .1, 19.6 + i * .1, MB[i * 5 % 4]);
-    box(7.45, 7.55, 6.0, 6.9, 21.3, 21.4, SS); { const hd = new THREE.Mesh(new THREE.BoxGeometry(.5, .05, .5), SS); hd.position.set(7.5, 6.9, 20.9); scene.add(hd); } box(7.45, 7.55, 6.85, 6.95, 20.9, 21.4, SS);
-    box(6.4, 6.8, 4.2, 4.3, 21.3, 21.42, SS); box(6.5, 6.55, 3.0, 4.2, 21.34, 21.38, SS);
     box(8.6, 9.15, 3.9, 3.98, 20.4, 21.1, mat('#f4f1e8')); box(8.9, 9.1, 3.98, 4.8, 20.55, 20.75, mat('#1c1c20')); box(8.9, 9.1, 3.98, 4.5, 20.8, 21.0, mat('#e3b53a'));
     box(8.6, 9.15, 2.5, 2.58, 20.4, 21.1, mat('#f4f1e8')); box(8.85, 9.1, 2.58, 3.5, 20.6, 20.85, mat('#1c1c20')); box(8.85, 9.1, 2.58, 3.3, 20.9, 21.05, mat('#f1ecf0')); }
   xformFrom(__sh0, new THREE.Matrix4().makeTranslation(13.7, 0, 35.2).multiply(new THREE.Matrix4().makeRotationY(Math.PI)));
-  { const PW = plaster(mat('#dcdedd')); box(4.2, 4.5, 0, 7.2, 13.5, 15.7, PW); box(4.5, 7.9, 7.2, 7.3, 13.5, 15.7, PW); col(4.2, 7.9, 13.5, 15.8, 1); box(7.7, 7.95, 0, .45, 13.7, 15.7, mat('#d3c7a8')); }   // the shower now sits right of the door, entrance curb (footer) at x 7.7 to 7.95   // divider wall between the toilet and the shower, tile skin faces the shower
+  { const PW = plaster(mat('#dcdedd')); box(4.2, 4.5, 0, 7.2, 13.5, 15.7, PW); box(4.5, 7.9, 7.2, 7.3, 13.5, 15.7, PW); col(4.2, 7.9, 13.5, 15.8, 1); box(7.6, 7.95, 0, .42, 13.7, 15.7, mat('#ece8df')); box(7.58, 7.97, .42, .45, 13.7, 15.7, mat('#f6f3ec')); }   // the shower now sits right of the door, entrance curb (footer) at x 7.7 to 7.95   // divider wall between the toilet and the shower, tile skin faces the shower
   box(9.14, 9.2, 0, 3.6, 18.1, 19.2, TB);                                                   // the short wall beside the door, ends at the closet corner
   furn(3, 15, 1.4, 2, 1.4, M.white);                                                                 // toilet
   box(2.3, 3.7, 1.4, 2.5, 13.9, 14.5, M.white); box(2.1, 3.9, 2.5, 2.62, 13.8, 14.55, M.white);     // tank + lid
@@ -1322,8 +1320,18 @@ xformFrom(__isl0, new THREE.Matrix4().makeTranslation(0, 0, 2.3));
     for (const [x, y] of [[.8, 4.2], [5.3, 4.2], [.8, 6.7], [5.3, 6.7]]) box(x, x + .3, y, y + .5, 21.35, 21.42, BZ); }
   box(.8, 5.6, 4.2, 7.2, 21.42, 21.5, mat('#5b3d22')); box(1.05, 5.35, 4.45, 6.95, 21.38, 21.42, mat('#aebcc1'));
   for (let i = 0; i < 8; i++) box(1.1 + i * .8, 1.45 + i * .8, 1.2 + (i % 2) * .8, 2.7 - (i % 2) * .8, 19.98, 20.0, mat('#3a4150'));
-  // shower curtain: white with a grey band at the bottom, rod, towel bar
-  const __cu0 = scene.children.length; box(5.82, 5.88, 6.8, 6.9, 19.5, 21.6, CH); box(5.78, 5.92, .5, 1.9, 19.5, 21.6, mat('#aab6bd'));
+  // shower head + hand shower on the stall wall that borders the toilet (x 4.56), toward the front of the stall
+  { const SS = mat('#b8bcc0'); box(4.56, 4.66, 6.0, 6.9, 15.05, 15.15, SS); box(4.56, 5.2, 6.85, 6.95, 15.05, 15.15, SS);
+    const hd = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .06, 20), SS); hd.position.set(5.2, 6.84, 15.1); scene.add(hd);
+    box(4.56, 4.62, 3.0, 4.3, 15.32, 15.38, SS); box(4.56, 4.95, 4.2, 4.3, 15.3, 15.4, SS); }
+  // shower curtain: white fabric in soft folds with a grey band at the bottom, hung from the rod across the stall entrance, pulled mostly closed
+  { const CW = cloth(new THREE.MeshLambertMaterial({ color: '#f5f4ef', side: THREE.DoubleSide }), 1.4), BND = new THREE.MeshLambertMaterial({ color: '#aab6bd', side: THREE.DoubleSide });
+    const z0 = 14.3, z1 = 15.65, n = 14, sh = new THREE.Shape(); sh.moveTo(0, 0);
+    for (let i = 1; i <= n * 4; i++) { const t = i / (n * 4); sh.lineTo(t * (z1 - z0), Math.sin(t * n * Math.PI * 2) * .07); } for (let i = n * 4; i >= 0; i--) { const t = i / (n * 4); sh.lineTo(t * (z1 - z0), Math.sin(t * n * Math.PI * 2) * .07 + .02); }
+    for (const [y0, y1, m] of [[.55, 1.9, BND], [1.9, 6.75, CW]]) { const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.rotateY(-Math.PI / 2); const me = new THREE.Mesh(g, m); me.position.set(7.62, y0, z0); scene.add(me); }
+    for (let k = 0; k < 10; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(.06, .012, 6, 12), mat('#c9cdd1')); r.position.set(7.62, 6.85, z0 + k * (z1 - z0) / 9); r.rotation.y = Math.PI / 2; scene.add(r); } }
+  // rod, towel bar
+  const __cu0 = scene.children.length; box(6.05, 6.11, 6.8, 6.9, 19.5, 21.6, CH);   // rod at x 7.6 after the turn: the curtain hangs on the inner edge of the curb
   xformFrom(__cu0, new THREE.Matrix4().makeTranslation(13.7, 0, 35.2).multiply(new THREE.Matrix4().makeRotationY(Math.PI)));
   box(.2, .35, 4.2, 4.3, 16, 17.6, CH); box(.22, .3, 2.6, 4.2, 16.2, 17.4, mat('#a9c9cf'));
   { const SSL = mat('#b8bcc0');   // photo 14/15 accessories: toilet paper holder + roll, folding step stool, nickel towel ring with a blue hand towel, toilet seat ring and bowl shadow
