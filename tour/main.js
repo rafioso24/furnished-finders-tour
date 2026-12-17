@@ -1142,7 +1142,6 @@ box(18.8, 19.8, 4.9, 7.5, 22.4, 28.8, M.cab); frontsZ(22.4, 28.8, 18.8, -1, 4.9,
   box(xf - .12, xf - .1, 5.85, 5.95, zm - .3, zm + .3, SSL);                                              // badge strip (Samsung)
   box(xf - .1, xf, 0, .12, z0, z1, BL);                                                                   // kick plate
 }
-box(18, 19.8, 6.1, 6.7, 29, 31.4, mat('#a67c52'));                                                                       // baskets on fridge
 box(18.6, 19.8, 6.7, 7.5, 28.9, 31.9, M.cab);                                                                            // cabinet over fridge
 // bar / peninsula (parallel to the right wall), range in it, raised bar toward the dining side (no stools)
 const __isl0 = scene.children.length;   // built at z 24-31.5, then slid 2.3 ft toward the living room: 36 in clear between it and the end of the hall wall (z 23.3)
