@@ -661,8 +661,8 @@ box(.8, 15.2, 7.4, 10, 49.8, 50.2, M.wall); box(.8, 15.2, 16.8, TALL, 49.8, 50.2
 const ROOMS = {
   living:  { x0: 0, x1: 16, z0: 35, z1: 50, lvl: 1, ch: TALL, slope: { za: 50, ya: TALL, zb: 35, yb: TALL + 3.4 }, floor: 'tileGray', ceil: 'cedar', beams: 'x', frep: 4, floorRects: [[0, 15.2, 35, 50], [15.2, 16, 35, 36]] },
   stairs:  { x0: 16, x1: 20, z0: 35, z1: 50, lvl: 1, ch: TALL, slope: { za: 50, ya: TALL, zb: 35, yb: TALL + 3.4 }, floor: 'tileGray', ceil: 'cedar', floorRects: [[16, 20, 35, 36]] },
-  dining:  { x0: 0, x1: 20, z0: 28.5, z1: 35, lvl: 1, floor: 'tileGray', ceil: 'cedar', zb: { xs: [6, 14], z0: 29.3, z1: 35 } },
-  kitchen: { x0: 0, x1: 20, z0: 21.7, z1: 28.5, lvl: 1, floor: 'tileGray', ceil: 'cedar', zb: { xs: [6, 14], z0: 21.7, z1: 27.9, duct: [27.9, 29.3] } },
+  dining:  { x0: 0, x1: 20, z0: 28.5, z1: 35, lvl: 1, floor: 'tileGray', ceil: 'cedar', beams: 'x', every: 3.4 },
+  kitchen: { x0: 0, x1: 20, z0: 21.7, z1: 28.5, lvl: 1, floor: 'tileGray', ceil: 'cedar', beams: 'x', every: 3.4, zb: { xs: [], z0: 21.7, z1: 27.9, duct: [27.9, 29.3] } },
   hall1:   { x0: 9.4, x1: 13, z0: 13.5, z1: 21.7, lvl: 1, floor: 'tileGray', ceil: 'whitePlank' },
   closets: { x0: 13, x1: 20, z0: 13.5, z1: 21.7, lvl: 1, floor: 'tileGray', ceil: 'whitePlank' },
   bath1:   { x0: 0, x1: 9.4, z0: 13.5, z1: 21.7, lvl: 1, floor: 'tileBeige', ceil: 'whitePlank' },
