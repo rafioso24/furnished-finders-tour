@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Walk in · 2BR Townhome w/ Pool &amp; Gym</title>
+<!-- Walk-in hero for the living room, built on the scroll engine of Motionsites-AI/gym-flythrough (MIT). The film is rendered from our own 3D tour (see README.md). -->
+<style>
+:root{
+  --stage:#1a120c;--sand:#f3e6d6;--clay:#c8663c;--ink:#2a1a10;
+  --u:min(calc(100vw / 1440), calc(100vh / 900));
+  --s:max(calc(100vw / 1600), calc(100vh / 900));
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--stage);color:#fff}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+#track{height:800vh}
+.stage{position:fixed;inset:0;overflow:hidden;background:var(--stage)}
+#plate,#film{position:absolute;left:50%;top:50%;width:calc(1600 * var(--s));height:calc(900 * var(--s));transform:translate(-50%,-50%)}
+#plate{background:center/cover no-repeat}
+#film{opacity:0;transition:opacity .4s linear}
+#film.on{opacity:1}
+.vignette{position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(180deg,rgba(15,9,5,.55) 0,rgba(15,9,5,0) 18%),
+  linear-gradient(0deg,rgba(15,9,5,.6) 0,rgba(15,9,5,0) 38%)}
+
+.nav{position:fixed;left:0;right:0;top:0;height:calc(86 * var(--u));display:flex;align-items:center;padding:0 calc(28 * var(--u)) 0 calc(40 * var(--u));z-index:20}
+.logo{color:#fff;text-decoration:none;line-height:1.15}
+.logo b{display:block;font:600 calc(22 * var(--u)) Georgia,serif}
+.logo small{display:block;font-size:calc(12 * var(--u));letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin-top:calc(3 * var(--u))}
+.pill{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer;border:0}
+.pill.sand{background:var(--sand);color:var(--ink)}
+.pill.line{background:rgba(20,12,6,.3);color:#fff;border:1px solid rgba(255,255,255,.75)}
+.nav .pill{margin-left:auto;height:calc(44 * var(--u));padding:0 calc(24 * var(--u));font-size:calc(16 * var(--u))}
+
+.hero{position:fixed;left:calc(44 * var(--u));bottom:calc(64 * var(--u));z-index:5;pointer-events:none;transform-origin:0 100%}
+.hero h1{font:400 calc(104 * var(--u))/.95 Georgia,serif;letter-spacing:-.01em;text-shadow:0 4px 30px rgba(0,0,0,.35)}
+.hero p{font-size:calc(19 * var(--u));margin-top:calc(16 * var(--u));opacity:.9}
+.hint{position:fixed;left:50%;bottom:calc(26 * var(--u));transform:translateX(-50%);z-index:5;font-size:calc(12 * var(--u));letter-spacing:.2em;text-transform:uppercase;opacity:.85;pointer-events:none}
+.hint i{display:block;width:1px;height:calc(30 * var(--u));margin:calc(8 * var(--u)) auto 0;background:linear-gradient(#fff,transparent)}
+
+.card{position:fixed;z-index:6;width:calc(340 * var(--u));padding:calc(24 * var(--u));border-radius:16px;pointer-events:none;
+  background:linear-gradient(160deg,rgba(60,36,20,.55),rgba(25,14,7,.65));border:1px solid rgba(243,230,214,.25);
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.card .lbl{font-size:calc(11 * var(--u));letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:#f0b48c}
+.card h3{font:400 calc(34 * var(--u))/1.05 Georgia,serif;margin-top:calc(8 * var(--u))}
+.card p{font-size:calc(15 * var(--u));line-height:1.45;color:rgba(255,255,255,.82);margin-top:calc(10 * var(--u))}
+#door{left:calc(60 * var(--u));top:50%}
+
+.over{position:fixed;left:50%;bottom:calc(70 * var(--u));transform:translateX(-50%);text-align:center;z-index:6;width:calc(1000 * var(--u));pointer-events:none}
+.over .lbl{font-size:calc(13 * var(--u));letter-spacing:.22em;text-transform:uppercase;font-weight:600;color:#f0b48c;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.over h2{font:400 calc(96 * var(--u))/.95 Georgia,serif;margin-top:calc(10 * var(--u));text-shadow:0 4px 30px rgba(0,0,0,.5)}
+.over p{font-size:calc(22 * var(--u));margin-top:calc(14 * var(--u));text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.over .btns{display:flex;gap:calc(12 * var(--u));justify-content:center;margin-top:calc(28 * var(--u))}
+.over .pill{height:calc(50 * var(--u));padding:0 calc(28 * var(--u));font-size:calc(17 * var(--u))}
+.tag{position:fixed;left:calc(18 * var(--u));bottom:calc(16 * var(--u));z-index:7;font-size:calc(11 * var(--u));letter-spacing:.06em;padding:calc(5 * var(--u)) calc(10 * var(--u));border-radius:999px;background:rgba(15,9,5,.5);color:rgba(255,255,255,.8)}
+
+@media (max-width:820px), (max-aspect-ratio:3/4){
+  :root{--u:min(calc(100vw / 390), calc(100vh / 844))}
+  .nav{height:calc(70 * var(--u));padding:0 calc(16 * var(--u))}
+  .logo b{font-size:calc(17 * var(--u))}
+  .nav .pill{height:calc(36 * var(--u));padding:0 calc(14 * var(--u));font-size:calc(13 * var(--u))}
+  .hero{left:calc(20 * var(--u));bottom:calc(90 * var(--u))}
+  .hero h1{font-size:calc(64 * var(--u))}
+  .hero p{font-size:calc(15 * var(--u))}
+  .card{width:calc(300 * var(--u))}
+  #door{left:calc(20 * var(--u));top:auto;bottom:calc(90 * var(--u))}
+  .over{width:calc(360 * var(--u));bottom:calc(60 * var(--u))}
+  .over h2{font-size:calc(54 * var(--u))}
+  .over p{font-size:calc(16 * var(--u))}
+  .over .btns{flex-direction:column;align-items:center}
+  .over .pill{height:calc(44 * var(--u));font-size:calc(15 * var(--u))}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="plate"></div>
+  <canvas id="film" width="1280" height="720"></canvas>
+  <div class="vignette"></div>
+</div>
+
+<header class="nav">
+  <a class="logo" href="../index.html"><b>2BR Townhome w/ Pool &amp; Gym</b><small>Miami, FL</small></a>
+  <a class="pill sand" id="bookTop" href="#" target="_blank" rel="noopener">Book on Furnished Finder</a>
+</header>
+
+<div class="hero" id="hero"><h1>Come on in.</h1><p>Scroll to walk through the front door.</p></div>
+<div class="hint" id="hint">Scroll<i></i></div>
+
+<div class="card" id="door">
+  <div class="lbl">The entry</div>
+  <h3>Your own front door</h3>
+  <p>Step in off the street, down into the living room.</p>
+</div>
+
+<div class="over" id="over">
+  <div class="lbl">Living room</div>
+  <h2>Make yourself at home.</h2>
+  <p>High ceilings. Open to the kitchen and dining room.</p>
+  <div class="btns">
+    <a class="pill sand" id="book" href="#" target="_blank" rel="noopener">Book on Furnished Finder</a>
+    <a class="pill line" href="../index.html">Take the full 3D tour</a>
+  </div>
+</div>
+<div class="tag">3D render of the unit</div>
+
+<div id="track"></div>
+
+<script>
+(() => {
+const BOOK = 'https://www.furnishedfinder.com/property/1066830_1';   // same link as the 3D tour
+const ASSETS = { plate: 'assets/poster.jpg', film: new URL('assets/walk.mp4', location.href).href };
+const $ = id => document.getElementById(id);
+$('book').href = $('bookTop').href = BOOK;
+$('plate').style.backgroundImage = `url("${ASSETS.plate}")`;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lin = (t, a, b) => clamp((t - a) / (b - a));
+const easeOut = x => 1 - Math.pow(1 - x, 3);
+const easeIn = x => x * x * x;
+const mix = (a, b, t) => a + (b - a) * t;
+
+/* ---------- walk time <-> film time ----------
+   Film (6.0 s, 25 fps, 151 frames): street 0-1.5, door swings open .4-1.7, through the door 2.8,
+   under the landing 3.7, turn into the living room 4.6-6.0.
+   Walk (9 s): approach 0-1.4, slow at the door while its card shows 1.4-2.8, walk in 2.8-6.6, hold on the living room 6.6-9. */
+const REEL = 9;
+const KEYS = [[0, 0], [1.4, 1.2], [2.8, 1.6], [5.6, 5.2], [6.6, 6.0], [9, 6.0]];
+function filmTime(T) {
+  for (let i = 1; i < KEYS.length; i++) { const [t0, f0] = KEYS[i - 1], [t1, f1] = KEYS[i]; if (T <= t1) return mix(f0, f1, lin(T, t0, t1)); }
+  return KEYS[KEYS.length - 1][1];
+}
+
+/* ---------- film frames: worker demux + decode -> JPEG blobs (engine from Motionsites-AI/gym-flythrough) ---------- */
+const canvas = $('film'), ctx = canvas.getContext('2d');
+canvas.addEventListener('transitionend', () => { if (canvas.classList.contains('on')) $('plate').style.visibility = 'hidden'; });
+const frames = []; let fps = 25, total = 0, filmReady = false;
+const bitmaps = new Map(); const pending = new Set();
+function want(i) {
+  if (i < 0 || i >= frames.length || !frames[i] || bitmaps.has(i) || pending.has(i)) return;
+  pending.add(i);
+  createImageBitmap(frames[i]).then(b => { pending.delete(i); bitmaps.set(i, b);
+    if (bitmaps.size > 36) { let far = -1, fd = -1; for (const k of bitmaps.keys()) { const d = Math.abs(k - curFrame); if (d > fd) { fd = d; far = k; } } bitmaps.get(far).close(); bitmaps.delete(far); }
+  });
+}
+const WORKER = `
+importScripts('https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js');
+onmessage = async e => {
+  const { url, w, h } = e.data;
+  const buf = await (await fetch(url)).arrayBuffer();
+  const file = MP4Box.createFile(); let track; const samples = [];
+  file.onReady = info => { track = info.videoTracks[0]; file.setExtractionOptions(track.id, null, { nbSamples: 1e6 }); file.start(); };
+  file.onSamples = (id, u, s) => { for (const x of s) samples.push(x); };
+  buf.fileStart = 0; file.appendBuffer(buf); file.flush();
+  const trak = file.getTrackById(track.id); let desc;
+  for (const en of trak.mdia.minf.stbl.stsd.entries) { const b = en.avcC || en.hvcC; if (b) { const st = new DataStream(undefined, 0, DataStream.BIG_ENDIAN); b.write(st); desc = new Uint8Array(st.buffer, 8); break; } }
+  const fpsv = samples.length / (track.duration / track.timescale);
+  postMessage({ meta: true, n: samples.length, fps: fpsv });
+  let idx = 0; const jobs = [];
+  const dec = new VideoDecoder({ output: f => { const c = new OffscreenCanvas(w, h); c.getContext('2d').drawImage(f, 0, 0, w, h); f.close(); const i = idx++;
+      jobs.push(c.convertToBlob({ type: 'image/jpeg', quality: .86 }).then(blob => postMessage({ i, blob }))); },
+    error: err => postMessage({ err: String(err) }) });
+  dec.configure({ codec: track.codec, codedWidth: track.video.width, codedHeight: track.video.height, description: desc });
+  for (const s of samples) dec.decode(new EncodedVideoChunk({ type: s.is_sync ? 'key' : 'delta', timestamp: 1e6 * s.cts / s.timescale, duration: 1e6 * s.duration / s.timescale, data: s.data }));
+  await dec.flush(); await Promise.all(jobs); postMessage({ done: true });
+};`;
+function loadFilm() {
+  if (!ASSETS.film.startsWith('http') || !('VideoDecoder' in window)) return;
+  const w = new Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })));
+  w.onmessage = e => {
+    const d = e.data;
+    if (d.meta) { total = d.n; fps = d.fps; }
+    else if (d.blob) { frames[d.i] = d.blob; if (d.i === 0) want(0); }
+    else if (d.done) { filmReady = true; canvas.classList.add('on'); w.terminate(); }
+    else if (d.err) console.warn(d.err);
+  };
+  const small = Math.min(innerWidth, innerHeight) < 820;
+  canvas.width = small ? 1280 : 1920; canvas.height = small ? 720 : 1080;
+  w.postMessage({ url: ASSETS.film, w: canvas.width, h: canvas.height });
+}
+loadFilm();
+
+let curFrame = 0, drawnKey = '', lastDir = 1;
+function drawFilm(ft) {
+  if (!total) return;
+  const x = clamp(ft * fps, 0, total - 1), i0 = Math.floor(x), i1 = Math.min(total - 1, i0 + 1), a = x - i0;
+  curFrame = i0;
+  for (let k = -2; k <= 6; k++) want(i0 + k * (lastDir >= 0 ? 1 : -1));
+  const b0 = bitmaps.get(i0), b1 = bitmaps.get(i1);
+  if (!b0) return;
+  const key = i0 + ':' + (b1 ? a.toFixed(2) : 0);
+  if (key === drawnKey) return; drawnKey = key;
+  ctx.globalAlpha = 1; ctx.drawImage(b0, 0, 0, canvas.width, canvas.height);
+  if (b1 && a > .02) { ctx.globalAlpha = a; ctx.drawImage(b1, 0, 0, canvas.width, canvas.height); }
+  if (!filmReady && !canvas.classList.contains('on') && i0 === 0) canvas.classList.add('on');
+}
+
+/* ---------- overlays, all read the same walk time T ---------- */
+const hero = $('hero'), hint = $('hint'), door = $('door'), over = $('over');
+function show(el, op, tf = '', blur = 0) {
+  el.style.opacity = op; el.style.visibility = op < .01 ? 'hidden' : 'visible';
+  el.style.filter = blur > .05 ? `blur(${blur}px)` : 'none';
+  if (tf) el.style.transform = tf;
+}
+function render(T) {
+  drawFilm(filmTime(T));
+  const h = easeIn(lin(T, .2, 1.2));
+  show(hero, 1 - lin(T, .6, 1.2), `translate(${-h * 120}px, ${h * 60}px) scale(${1 + h * .4})`, h * 12);
+  show(hint, 1 - lin(T, 0, .4));
+  const dIn = easeOut(lin(T, 1.3, 1.8)), dOut = easeIn(lin(T, 2.7, 3.2));
+  show(door, dIn * (1 - dOut), `translateY(-50%) translateX(${(1 - dIn) * -30 - dOut * 80}px) perspective(1000px) rotateY(12deg)`, (1 - dIn) * 8 + dOut * 10);
+  const oIn = easeOut(lin(T, 6.5, 7.2));
+  show(over, oIn, `translateX(-50%) translateY(${(1 - oIn) * 30}px)`, (1 - oIn) * 10);
+  over.style.pointerEvents = oIn > .5 ? 'auto' : 'none';
+}
+
+let target = 0, p = 0, last = performance.now();
+function readScroll() { const max = document.documentElement.scrollHeight - innerHeight; target = max > 0 ? clamp(scrollY / max) : 0; }
+addEventListener('scroll', readScroll, { passive: true }); readScroll(); p = target;
+function tick(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const d = target - p; if (Math.abs(d) > 1e-5) lastDir = Math.sign(d);
+  p += d * (reduce ? 1 : 1 - Math.exp(-dt * 7));
+  render(p * REEL);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
